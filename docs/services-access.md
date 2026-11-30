@@ -94,10 +94,14 @@ this fresh VM only. `path=` avoids putting the console hash in process arguments
 the binary credential form also preserves the public key's whitespace. This
 requires QEMU's SMBIOS type-11 `path=` support. Secure Boot enrollment is **not**
 part of this rehearsal; signed artifacts and TPM encryption remain configured.
+The kernel-command-line overrides below are for this rehearsal only: on the real
+N150, the enrollment prompt is where Darrion enrolls a recovery key, which remains
+an open install item.
 
 ```bash
 scripts/mkosi-arch mini-server-arch "${image[@]}" "${signing[@]}" \
   --ephemeral=yes --runtime-size=30G --ram=4G --cpus=4 --tpm=yes --vsock=no \
+  --kernel-command-line-extra="rd.systemd.mask=systemd-cryptenroll-firstboot.service systemd.firstboot=no" \
   --firmware=uefi --register=no --console=read-only --runtime-network=none vm -- \
   -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:42223-:22 \
   -smbios "type=11,path=$work/personal-os.account.json.smbios" \
