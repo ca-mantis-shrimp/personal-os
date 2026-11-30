@@ -28,7 +28,7 @@ class ArchConfigTests(unittest.TestCase):
         self.assertEqual(self.main["Profiles"], ["mini-server-arch"])
         self.assertEqual(self.tools["Profiles"], ["misc", "runtime"])
         self.assertIn("man-db", self.tools["Packages"])
-        self.assertNotIn("man-db", self.main["Packages"])
+        self.assertIn("man-db", self.main["Packages"])
         self.assertEqual(self.main["Credentials"], [])
         self.assertIsNone(self.main["Hostname"])
 
