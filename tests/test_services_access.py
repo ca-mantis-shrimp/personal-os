@@ -136,7 +136,8 @@ class ServicesAccessTests(unittest.TestCase):
                     [shutil.which("sshd"), "-T", "-f", str(policy), "-h", str(hostkey),
                      "-C", f"user={user},host=localhost,addr=127.0.0.1"],
                     check=True, capture_output=True, text=True, timeout=10)
-                effective = dict(line.split(" ", 1) for line in result.stdout.splitlines())
+                effective = {name.lower(): value for name, value in
+                             (line.split(" ", 1) for line in result.stdout.splitlines())}
                 for name in ("passwordauthentication", "kbdinteractiveauthentication", "permitrootlogin"):
                     self.assertEqual(effective[name], "no")
                 self.assertEqual(effective["pubkeyauthentication"], "yes")

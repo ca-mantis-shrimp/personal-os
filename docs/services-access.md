@@ -141,7 +141,7 @@ expect_denied "$work/password-denied.log" \
     -o PreferredAuthentications=password,keyboard-interactive dab@127.0.0.1 true
 ssh "${ssh_opts[@]}" dab@127.0.0.1 'sudo -n /usr/bin/sshd -T' > "$work/sshd-effective"
 for rule in 'permitrootlogin no' 'passwordauthentication no' 'kbdinteractiveauthentication no'; do
-  grep -qx "$rule" "$work/sshd-effective"
+  grep -qix "$rule" "$work/sshd-effective"
 done
 
 # 3. dab can sudo without a password, even after invalidating cached credentials.
