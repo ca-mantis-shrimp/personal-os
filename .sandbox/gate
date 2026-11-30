@@ -1,0 +1,4 @@
+#!/bin/sh
+# Landing gate for agent-land: the config and helper tests.
+set -eu
+python -m unittest discover -s tests
