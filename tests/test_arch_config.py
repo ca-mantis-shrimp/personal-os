@@ -96,7 +96,7 @@ class ArchConfigTests(unittest.TestCase):
         self.assertFalse((ROOT / "mkosi.profiles/mini-server/mkosi.extra/usr/lib/systemd/"
                           "system/personal-os-configuration.service").exists())
         self.assertEqual([line for line in preset.splitlines() if line.startswith("enable ")],
-                         ["enable personal-os-account.service"])
+                         ["enable personal-os-account.service", "enable tailscaled.service"])
         # Nothing creates an account on the builder or defaults to root access.
         self.assertEqual(self.main["Credentials"], [])
 
