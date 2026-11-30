@@ -1,5 +1,7 @@
 # Conventional operator enrollment passed in the retained Arch VM baseline.
 # Enroll only through runtime credentials, never a manually pre-created account.
 enable personal-os-account.service
+# Enrollment is an explicit install operation; no tailnet identity in the image.
+enable tailscaled.service
 disable shpool.service
 disable shpool.socket

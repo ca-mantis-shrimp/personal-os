@@ -3,6 +3,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import shutil
 import subprocess
 import tarfile
@@ -275,6 +276,7 @@ class AgentToolsTests(unittest.TestCase):
         self.assertEqual(destination.read_bytes(), b"original")
         self.assertEqual(list(self.root.glob("personal-os-download-*")), [])
 
+    @unittest.skipUnless(shutil.which("mkosi"), "mkosi is required")
     def test_effective_config_selects_build_only_compilers_and_runtime_tools(self):
         result = subprocess.run(["mkosi", "-f", "--json", "summary"], cwd=ROOT, capture_output=True, check=True, timeout=30)
         main = next(x for x in json.loads(result.stdout)["Images"] if x["Image"] == "main")
@@ -319,7 +321,10 @@ class AgentToolsTests(unittest.TestCase):
             text = (OVERLAY / "usr/lib/systemd/user" / name).read_text()
             text = text.replace("/usr/bin/shpool", str(TOOLS_OVERLAY / "usr/bin/shpool"))
             (directory / name).write_text(text)
-        result = subprocess.run(["systemd-analyze", "--user", "verify", str(directory / "shpool.service"), str(directory / "shpool.socket")], capture_output=True, timeout=30)
+        result = subprocess.run(
+            ["systemd-analyze", "--user", "verify", str(directory / "shpool.service"), str(directory / "shpool.socket")],
+            env={**os.environ, "XDG_RUNTIME_DIR": str(self.root)},
+            capture_output=True, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
 
 

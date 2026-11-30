@@ -66,9 +66,9 @@ repository knows none of the projects that use it.
 
 Inspect configuration before builds. The wrapper selects Arch before distro
 fragment discovery; target/initrd/tools use the `2026/10/04` archive. Services
-selects 65 direct packages; dev selects 61. Dev caches/outputs are separate from
-services and Fedora. Arch has no npm/Cargo build hook or installed agent CLI.
-Add only tools needed for a concrete task. Plain mkosi retains Fedora 44 and its
+adds conventional operator tools and Tailscale to the shared foundation. Dev
+caches/outputs are separate from services and Fedora. Arch has no npm/Cargo build
+hook or installed agent CLI. Add only tools needed for a concrete task. Plain mkosi retains Fedora 44 and its
 historical agent-build composition; it is not the next VM to boot.
 
 **Evidence boundary:** the previous frozen Arch image passed isolated first boot,
@@ -114,8 +114,13 @@ protected runtime `personal-os.account.json` and `personal-os.console-password.h
 credentials. No target user, password or home is created on the builder. The
 account journal preserves password/key edits and safe retries; subordinate IDs
 and linger choices remain stable. Enrollment grants access, not workload readiness.
-SSH is key-only and disallows root. Production credentials come from 1Password,
-not Git/image inputs; tests use fresh synthetic identities.
+SSH is key-only and disallows root. Tailscale is installed and `tailscaled` is
+enabled, but enrollment remains an explicit install operation. The services
+access contract is `dab` UID/GID 1000 in wheel, the desktop public key and dab-only
+passwordless sudo, supplied through the existing runtime account credentials.
+Production secrets come from 1Password, not Git/image inputs; tests use fresh
+synthetic identities. See [the services access host rehearsal](docs/services-access.md)
+for install inputs and exact build, disposable VM boot and four-check commands.
 
 Automatic service configuration is not implemented. Workloads/shpool remain
 disabled and service-specific drop-ins require
