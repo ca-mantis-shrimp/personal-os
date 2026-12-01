@@ -77,6 +77,11 @@
         "at": "2026-12-01T04:47:36Z",
         "by": "agent:claude",
         "text": "2026-12-01, facilitator: =services-sync landed and rehearsed in a VM. A new blocker for switching the timer on: ClearHead bug platform =one-off-dup (each scheduled one-off Action gets a second copy on the next sync, and in one workspace a calendar date move unscheduled the original). Switch on only after a ClearHead release fixes it and the pin moves."
+      },
+      {
+        "at": "2026-12-01T05:39:03Z",
+        "by": "agent:claude",
+        "text": "2026-12-01 05:38Z: =services-syncthing landed. Open question for the brief (from its review): Syncthing and the vdirsyncer timer both write /srv/storage/clearhead as dab with no coordination, so live edits on the desktop plus the 5-minute timer can make Syncthing conflict copies; =syncthing-merge would resolve them. Decide at brief time whether =services-calendar waits on =syncthing-merge."
       }
     ],
     "01a22fac-125c-77c2-b0a8-3c802fb95493": [
@@ -99,6 +104,11 @@
         "at": "2026-12-01T05:34:36Z",
         "by": "agent:claude",
         "text": "05:35Z: Claude review: land after VM rehearsal, three nits. Host VM rehearsal passed every runbook step (gates, mirror home, loopback GUI, peer transfer owned by dab, mount stop, absent storage). Fix round (pi) started for the nits: runbook to <=150 lines, per-flag help check, 226/NAMESPACE note."
+      },
+      {
+        "at": "2026-12-01T05:38:55Z",
+        "by": "agent:claude",
+        "text": "05:38Z: landed as merge 5687d06 (f2a2a4c tests, 81dc309 impl, cc9abba docs fix: runbook 283 to 142 lines with the XML/REST setup moved unchanged into tests/services_syncthing_rehearsal.sh, per-flag help check, 226/NAMESPACE note). Host VM rehearsal passed on 81dc309 (Syncthing 2.1.5: config gate, mirror home owned dab 700, GUI on 127.0.0.1:8384 only, peer file arrived owned by dab, mount stop stopped it, absent storage refused). The docs fix was checked line by line against the rehearsed version, not re-booted. Host unittest 171 OK. Verdict agree. The reviewer's verdict needed rewriting to agent-fix's enum (my review prompt did not name it)."
       }
     ]
   }
