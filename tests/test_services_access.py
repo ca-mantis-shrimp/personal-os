@@ -66,7 +66,10 @@ class ServicesAccessTests(unittest.TestCase):
         text = (system / "personal-os-account.service").read_text()
         self.assertIn("ExecStart=/usr/libexec/personal-os-account", text)
         for name in ("personal-os.account.json", "personal-os.console-password.hash"):
-            self.assertIn(f"LoadCredential={name}\n", text)
+            # Import decrypts the stub's ESP credentials as well as accepting
+            # plaintext SMBIOS credentials. LoadCredential passes ciphertext on.
+            self.assertIn(f"ImportCredential={name}\n", text)
+        self.assertNotIn("LoadCredential=", text)
         self.assertNotIn("SetCredential=", text)
         self.assertFalse((ROLE / "mkosi.credentials").exists())
 
