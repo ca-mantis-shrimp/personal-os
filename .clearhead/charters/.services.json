@@ -92,6 +92,11 @@
         "at": "2026-12-01T06:13:37Z",
         "by": "agent:claude",
         "text": "06:13Z: phone path landed (=services-tailnet, docs/services-tailnet.md). At switch-on, after sealing credentials: tailscale serve Radicale on 443 and sync a throwaway event from DAVx5 before real calendars."
+      },
+      {
+        "at": "2026-12-01T06:23:15Z",
+        "by": "agent:claude",
+        "text": "06:21Z: tailnet prerequisites done (MagicDNS, HTTPS certificates on)."
       }
     ],
     "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
@@ -158,6 +163,11 @@
         "at": "2026-12-01T06:13:37Z",
         "by": "agent:claude",
         "text": "06:13Z: landed as merge c338049 (ec91ed5 loopback contract tests, dcd9f70 docs/services-tailnet.md, 6f058ae nit fixes: 67 lines). Review: land, three nits fixed. Host unittest 173 OK. Real acceptance is Darrion's at install: serve Radicale on 443, DAVx5 syncs a throwaway event. Darrion is turning on MagicDNS/HTTPS certificates."
+      },
+      {
+        "at": "2026-12-01T06:23:15Z",
+        "by": "agent:claude",
+        "text": "2026-12-01 06:21Z, Darrion: MagicDNS and HTTPS certificates are on in the tailnet admin. Remaining install steps: enroll tiny-server, serve Radicale, DAVx5 throwaway event."
       }
     ]
   }
