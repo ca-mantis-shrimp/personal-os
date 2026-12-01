@@ -1,0 +1,10 @@
+# review 20261201-192014/2: land after fixes by claude-opus-5-5
+docs/services-install.md:105: should-fix: 2#1 `sudo rm /boot/loader/credentials/*.cred` relies on dab's shell to expand the glob, but the ESP is root-only, so rm gets the literal pattern and fails — the null-key account and console-hash credentials, which anyone holding the stick can decrypt, stay on the stick; use `sudo sh -c 'rm -v /boot/loader/credentials/*.cred'`
+docs/services-install.md:66: should-fix: 2#2 choosing the stick relies on reading lsblk by eye; the desktop's external homed USB drive is never named, and unmounting is advice only — the homed drive is the likeliest wrong USB by-id pick on the desktop, and dd would destroy it; name it and refuse unless TRAN=usb with no mountpoints
+docs/services-install.md:15: nit: 2#3 set -euo pipefail in an interactive shell closes the terminal on any failed check; the 'stop if dirty' git check is not enforced — an aborted run leaves the staging dir with null-key credentials in ~/.local/share and loses $raw/$work
+scripts/store-recovery-keys:28: nit: 2#4 the 1Password title, tags and note use the raw target, so the runbook call creates items named 'dab@<IP> root LUKS recovery key' — recovery items become hard to find by hostname; strip user@ for labels
+# fix 20261201-192014/3 by gpt-6.1-sol, answering review 2
+fixed: 2#1
+fixed: 2#2
+fixed: 2#3
+fixed: 2#4
