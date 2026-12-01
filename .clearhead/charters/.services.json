@@ -94,6 +94,11 @@
         "at": "2026-12-01T05:25:33Z",
         "by": "agent:claude",
         "text": "05:25Z: worker session 1 finished; Claude review started as session 2 (svc-syncthing-review). Next: read the review, then fix, host VM rehearsal, land."
+      },
+      {
+        "at": "2026-12-01T05:34:36Z",
+        "by": "agent:claude",
+        "text": "05:35Z: Claude review: land after VM rehearsal, three nits. Host VM rehearsal passed every runbook step (gates, mirror home, loopback GUI, peer transfer owned by dab, mount stop, absent storage). Fix round (pi) started for the nits: runbook to <=150 lines, per-flag help check, 226/NAMESPACE note."
       }
     ]
   }
