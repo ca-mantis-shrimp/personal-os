@@ -11,10 +11,11 @@ User=root
 Group=root
 RemainAfterExit=yes
 ExecStart=/usr/libexec/personal-os-account
-# Identifier-only lookup permits removal of input credentials after successful
-# enrollment. The helper fails closed if no credentials or trusted journal exist.
-LoadCredential=personal-os.account.json
-LoadCredential=personal-os.console-password.hash
+# Import accepts plaintext SMBIOS inputs and decrypts the stub's ESP credentials.
+# Inputs may be removed after enrollment; without them the helper requires its
+# trusted journal and otherwise fails closed.
+ImportCredential=personal-os.account.json
+ImportCredential=personal-os.console-password.hash
 StateDirectory=personal-os
 StateDirectoryMode=0700
 # Create the namespace exception before ExecStart; context contains no secrets.

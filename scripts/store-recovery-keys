@@ -1,26 +1,38 @@
 #!/bin/sh
 # Enroll a fresh LUKS recovery key on each of the host's volumes and store it straight in
 # 1Password, so the key never reaches a terminal or an agent's log. Run it where `op`
-# reaches the 1Password app (the desktop), with root ssh to the host. The volume's older
-# recovery slots are wiped once the new key is enrolled; the new key is then checked
+# reaches the 1Password app (the desktop), with root SSH or a user with sudo -n.
+# Older recovery slots are wiped once the new key is enrolled; the new key is checked
 # against the volume by reading it back from 1Password.
-# Usage: scripts/store-recovery-keys <host> [volume...]   (volumes default to root home)
+# Usage: scripts/store-recovery-keys [user@]<host> [volume...] (default: root home)
+# Services has plain /home: use dab@<host> root. Bare hosts still use root SSH.
 set -eu
-host=${1:?usage: store-recovery-keys <host> [volume...]}; shift
+host=${1:?usage: store-recovery-keys [user@]<host> [volume...]}; shift
 [ $# -gt 0 ] || set -- root home
+case $host in
+    *@*) target=$host ;;
+    *) target=root@$host ;;
+esac
+label=${host##*@}  # Keep the SSH user in target, not in 1Password labels.
+remote() {
+    case $target in
+        root@*) ssh "$target" "$@" ;;
+        *) ssh "$target" sudo -n "$@" ;;
+    esac
+}
 op vault list >/dev/null  # ask for the app's approval before any slot changes
 
 for v in "$@"; do
     dev=/dev/disk/by-designator/$v-luks
-    key=$(ssh "root@$host" systemd-cryptenroll --unlock-tpm2-device=auto \
+    key=$(remote systemd-cryptenroll --unlock-tpm2-device=auto \
         --recovery-key --wipe-slot=recovery "$dev")
-    item=$(printf %s "$key" | jq -Rs --arg title "$host $v LUKS recovery key" \
-        --arg note "systemd-cryptenroll recovery key for $dev on $host, enrolled $(date -I)." \
+    item=$(printf %s "$key" | jq -Rs --arg title "$label $v LUKS recovery key" \
+        --arg note "systemd-cryptenroll recovery key for $dev on $label, enrolled $(date -I)." \
         '{title: $title, category: "PASSWORD", fields: [
             {id: "password", type: "CONCEALED", purpose: "PASSWORD", label: "password", value: .},
             {id: "notesPlain", type: "STRING", purpose: "NOTES", label: "notesPlain", value: $note}]}' |
-        op item create --tags "luks,$host" --format json -)
+        op item create --tags "luks,$label" --format json -)
     ref=$(printf %s "$item" | jq -r '"op://\(.vault.id)/\(.id)/password"')
-    op read -n "$ref" | ssh "root@$host" cryptsetup open --test-passphrase --key-file=- "$dev"
+    op read -n "$ref" | remote cryptsetup open --test-passphrase --key-file=- "$dev"
     echo "$v: stored as $ref and unlocks $dev"
 done
