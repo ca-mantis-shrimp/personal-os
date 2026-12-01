@@ -143,6 +143,11 @@
         "at": "2026-12-01T06:07:33Z",
         "by": "agent:claude",
         "text": "Note: brief's port plan keeps Radicale on 443."
+      },
+      {
+        "at": "2026-12-01T06:10:07Z",
+        "by": "agent:claude",
+        "text": "06:10Z: worker done: ec91ed5 (loopback contract tests), dcd9f70 (75-line docs/services-tailnet.md, link from services-access.md). Gate 173 tests. Claude review started (svc-tailnet-review). Next: review, land; no VM step."
       }
     ]
   }
