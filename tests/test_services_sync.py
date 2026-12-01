@@ -72,6 +72,20 @@ class SyncConfigTests(unittest.TestCase):
         self.assertEqual(unit["ReadWritePaths"], "/srv/storage/radicale")
         self.assertEqual(unit["StateDirectory"], "")
 
+    def test_radicale_replaces_stock_writable_paths_in_order(self):
+        # ConfigParser keeps only the last assignment; inspect the ordered list
+        # so an inherited /var/lib/radicale cannot survive StateDirectory reset.
+        lines = (SYSTEM / "radicale.service.d/30-services-sync.conf").read_text().splitlines()
+        paths = [line.strip() for line in lines
+                 if line.strip().startswith("ReadWritePaths=")]
+        self.assertEqual(paths, ["ReadWritePaths=", "ReadWritePaths=/srv/storage/radicale"])
+
+    def test_system_vdirsyncer_configuration_gate_is_a_regular_file(self):
+        gate = SYSTEM / "vdirsyncer.service.d/10-configuration-gate.conf"
+        self.assertTrue(stat.S_ISREG(gate.lstat().st_mode))
+        self.assertEqual(gate.read_text(),
+                         "[Unit]\nConditionPathExists=/run/personal-os/configuration-ready\n")
+
     def test_system_units_reuse_both_gates_and_do_not_grant_readiness(self):
         for name in ("radicale", "vdirsyncer"):
             link = SYSTEM / f"{name}.service.d/20-storage-gate.conf"

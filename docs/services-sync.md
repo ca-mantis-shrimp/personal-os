@@ -64,6 +64,14 @@ guest 'sudo -n sh -se' <<'SH'
 set -eu
 for unit in sshd.service tailscaled.service srv-storage.mount; do systemctl is-active "$unit"; done
 test ! -e /run/personal-os/configuration-ready
+# Inspect the packaged Arch unit, then verify the drop-in replaces (not appends
+# to) its writable paths after clearing StateDirectory. No /var/lib dependency.
+grep -E '^(ExecStart|StateDirectory|ReadWritePaths|ProtectSystem)=' /usr/lib/systemd/system/radicale.service
+systemctl cat --no-pager radicale.service
+test "$(systemctl show -p StateDirectory --value radicale.service)" = ''
+test "$(systemctl show -p ReadWritePaths --value radicale.service)" = /srv/storage/radicale
+test -f /usr/lib/systemd/system/vdirsyncer.service.d/10-configuration-gate.conf
+test ! -L /usr/lib/systemd/system/vdirsyncer.service.d/10-configuration-gate.conf
 systemctl start radicale.service vdirsyncer.service
 for unit in radicale.service vdirsyncer.service; do
     ! systemctl is-active --quiet "$unit"
