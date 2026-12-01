@@ -20,9 +20,9 @@ This is not installation readiness or a storage/workload integration pass.
   `personal-os.console-password.hash` runtime credential (supported SHA-512 crypt
   or yescrypt hash). Neither passphrase nor hash belongs in Git, an image,
   command arguments or shared logs. Both named inputs use the existing
-  `LoadCredential=` interface; protected target runtime credential storage is
-  required before initial enrollment. No new installer/secret delivery mechanism
-  is introduced here. After successful enrollment, the trusted account journal
+  `ImportCredential=` interface (plaintext SMBIOS or encrypted ESP inputs);
+  protected target runtime credential storage is required before initial enrollment.
+  No new installer/secret delivery mechanism is introduced here. After successful enrollment, the trusted account journal
   permits boot without the original inputs and preserves password/key edits.
 - Interactive Tailscale enrollment on the target (`sudo tailscale up`), by
   Darrion, with a fresh identity. Do not copy the old Fedora tailnet state or
@@ -32,6 +32,9 @@ This is not installation readiness or a storage/workload integration pass.
 - Production signing-key custody, Secure Boot enrollment and recovery/rescue
   access still need deliberate resolution before installation. This increment
   does not resolve those pre-existing requirements.
+
+For the USB-stick install with ESP credentials, follow
+[services-install.md](services-install.md); storage writes need separate approval.
 
 ## Disposable host rehearsal
 
