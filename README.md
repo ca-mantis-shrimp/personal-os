@@ -140,6 +140,14 @@ for synthetic round-trip/conflict/timer and absent-mount checks, including the
 unverified CLI seed-syntax finding. Production enabling waits for the Plan-to-Habit
 rename and manual acceptance; no personal data or secret ships in the image.
 
+Services also installs native `syncthing@dab.service`, disabled and protected by
+both the configuration and storage gates. Identity/config/index live together at
+`/srv/storage/syncthing`; only that home and `/srv/storage/clearhead` are writable
+persistent paths, with GUI/REST forced to `127.0.0.1:8384`. Pairing and folder policy
+remain explicit target operations. See [the Syncthing host rehearsal](docs/services-syncthing.md)
+for synthetic peer transfer, mount-loss and absent-storage checks; no real devices
+are paired and a host VM pass is still required.
+
 Automatic service configuration is not implemented. Workloads/shpool remain
 disabled and service-specific drop-ins require
 `/run/personal-os/configuration-ready`. Do not manufacture that marker. Applying
