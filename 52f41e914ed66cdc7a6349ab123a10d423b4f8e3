@@ -1,0 +1,3 @@
+# verdict: facilitator agrees with the review (2026-12-01T04:47:26+00:00)
+missed: tests/test_config.py's profile inventory did not list the new clearhead profile; the sandbox skips that test, the host run caught it (219038c)
+note: Should-fix (ReadWritePaths append) was right and fixed in c7dbbf6; host VM rehearsal of c7dbbf6 passed every step.
