@@ -66,8 +66,8 @@ repository knows none of the projects that use it.
 
 Inspect configuration before builds. The wrapper selects Arch before distro
 fragment discovery; target/initrd/tools use the `2026/10/04` archive. Services
-adds conventional operator tools and Tailscale to the shared foundation. Dev
-caches/outputs are separate from services and Fedora. Arch has no npm/Cargo build
+adds conventional operator tools, Tailscale and the opt-in calendar stack to the
+shared foundation. Dev caches/outputs are separate from services and Fedora. Arch has no npm/Cargo build
 hook or installed agent CLI. Add only tools needed for a concrete task. Plain mkosi retains Fedora 44 and its
 historical agent-build composition; it is not the next VM to boot.
 
@@ -125,17 +125,26 @@ for install inputs and exact build, disposable VM boot and four-check commands.
 Services storage adds mdadm's stock udev assembly and an optional ext4 mount at
 `/srv/storage` by filesystem label. Array creation is an explicitly confirmed
 target operation, never a boot action. A reusable system-service mount gate is
-exercised by a manual stub; real workloads and backups remain unconfigured. See
+exercised by a manual stub; real-data workloads and backups remain unconfigured. See
 [the storage host rehearsal](docs/services-storage.md) for disposable-disk
 creation, reboot, degraded-array and absent-storage checks. Physical disks still
 require Darrion's approval of both exact by-id paths before any write.
 
+The services calendar stack installs native loopback-only Radicale (bcrypt),
+vdirsyncer and digest-pinned ClearHead v0.6.0 from a shared release recipe. Its
+system sync service runs as dab against mirror-backed data, with a disabled
+five-minute persistent timer. Both services require the storage mount and the
+existing configuration gate; credentials are sealed explicitly at install with
+`LoadCredentialEncrypted=`. See [the calendar host rehearsal](docs/services-sync.md)
+for synthetic round-trip/conflict/timer and absent-mount checks, including the
+unverified CLI seed-syntax finding. Production enabling waits for the Plan-to-Habit
+rename and manual acceptance; no personal data or secret ships in the image.
+
 Automatic service configuration is not implemented. Workloads/shpool remain
 disabled and service-specific drop-ins require
-`/run/personal-os/configuration-ready`. Do not manufacture that marker: listener,
-authentication and runtime inputs still need deliberate integration. Applying
-optional dotfiles does not imply service readiness. Arch's temporary Radicale
-container pass is not native image-service integration.
+`/run/personal-os/configuration-ready`. Do not manufacture that marker. Applying
+optional dotfiles does not imply service readiness. Earlier temporary Radicale
+container passes do not prove this native image integration.
 
 **Dev pod:** root SSH is public-key-only, with no operator account, sudo policy,
 subid/linger enrollment or configuration gates. Use stock systemd's runtime

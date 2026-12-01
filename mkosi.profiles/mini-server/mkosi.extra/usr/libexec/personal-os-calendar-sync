@@ -1,0 +1,25 @@
+#!/usr/bin/python3
+"""One calendar cycle. Discovery and conflict resolution are operator actions."""
+import subprocess
+
+VDIRSYNCER = ["/usr/bin/vdirsyncer", "--config=/usr/share/personal-os/vdirsyncer.conf",
+              "sync", "plans"]
+CLEARHEAD = ["/usr/bin/clearhead", "--config=/home/dab/.config/clearhead/config.json",
+             "sync", "calendar"]
+
+
+def main():
+    status = subprocess.run(VDIRSYNCER, check=False).returncode
+    if status:
+        return status
+    status = subprocess.run(CLEARHEAD, check=False).returncode
+    if status == 2:
+        # systemd's SyslogLevelPrefix turns this into journal PRIORITY=4.
+        print("<4>ClearHead calendar conflicts remain; operator review required", flush=True)
+    elif status:
+        return status
+    return subprocess.run(VDIRSYNCER, check=False).returncode
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
