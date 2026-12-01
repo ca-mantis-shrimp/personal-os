@@ -1,0 +1,4 @@
+#!/bin/bash
+set -euo pipefail
+python3 "$SRCDIR/scripts/install-clearhead.py" \
+    --source "$SRCDIR" --buildroot "$BUILDROOT" --architecture "$ARCHITECTURE"

@@ -1,0 +1,6 @@
+# Installed but never enabled by image presets. Manual acceptance first.
+# apache supplies only htpasswd here; do not start its web server.
+disable httpd.service
+disable radicale.service
+disable vdirsyncer.service
+disable vdirsyncer.timer

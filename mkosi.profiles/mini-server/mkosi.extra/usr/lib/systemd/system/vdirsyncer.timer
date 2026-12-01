@@ -1,0 +1,10 @@
+[Unit]
+Description=ClearHead calendar sync every five minutes (opt in after acceptance)
+
+[Timer]
+OnCalendar=*:0/5
+Persistent=true
+Unit=vdirsyncer.service
+
+[Install]
+WantedBy=timers.target
