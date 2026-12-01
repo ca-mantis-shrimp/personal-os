@@ -10,6 +10,48 @@
         "by": "agent:claude",
         "text": "Landed 2026-11-30 as 4b844bd (run 20261130-230604, pi gpt-6.1-sol, Claude review). Host gate: the image built and all four checks passed in a KVM VM. Install still needs: the desktop public key, hostname, console passphrase hash, interactive tailscale up, recovery-key enrollment at the cryptenroll prompt, and Secure Boot key custody (docs/services-access.md)."
       }
+    ],
+    "01a22ee6-7af6-7440-8daf-d29d78bb81f6": [
+      {
+        "at": "2026-12-01T00:09:19Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-01: both disks are empty and can be wiped. The facilitator still confirms the exact /dev/disk/by-id paths with Darrion at the moment of the write."
+      }
+    ],
+    "01a22ee6-7bd5-7c02-be3a-e56e845bf65a": [
+      {
+        "at": "2026-12-01T00:09:20Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-01: 'something like tiny server'. Facilitator took tiny-server (treated as how)."
+      }
+    ],
+    "01a22ee6-7cbb-7ac1-86dc-27552edb497d": [
+      {
+        "at": "2026-12-01T00:09:20Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-01: only Darrion for now, on the tailnet; others may come later, so nothing should rule out more Jellyfin users or wider access, but nothing is exposed now."
+      }
+    ],
+    "01a22ee6-7d82-7101-bc31-f8a451679d1d": [
+      {
+        "at": "2026-12-01T00:09:20Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-01: not sure yet; working assumption is rip or download on the desktop, then upload to the box. Copying over SSH on the tailnet needs no new service, so =services-jellyfin starts with that (dab can write the media dir) and this stays open for a better way."
+      }
+    ],
+    "01a22ee6-7e25-7930-99df-2542d62b9a2c": [
+      {
+        "at": "2026-12-01T00:09:21Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-01: a system install from the Arch package. Departs from the services profile's rootless-containers note; updates arrive with each image."
+      }
+    ],
+    "01a22ee6-7ec2-74e0-bc0a-0f7b6ebe8665": [
+      {
+        "at": "2026-12-01T00:09:21Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-01: no drive yet; one will be bought and attached to the desktop, so ripping happens there."
+      }
     ]
   }
 }
