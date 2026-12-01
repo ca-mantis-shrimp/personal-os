@@ -122,6 +122,14 @@ Production secrets come from 1Password, not Git/image inputs; tests use fresh
 synthetic identities. See [the services access host rehearsal](docs/services-access.md)
 for install inputs and exact build, disposable VM boot and four-check commands.
 
+Services storage adds mdadm's stock udev assembly and an optional ext4 mount at
+`/srv/storage` by filesystem label. Array creation is an explicitly confirmed
+target operation, never a boot action. A reusable system-service mount gate is
+exercised by a manual stub; real workloads and backups remain unconfigured. See
+[the storage host rehearsal](docs/services-storage.md) for disposable-disk
+creation, reboot, degraded-array and absent-storage checks. Physical disks still
+require Darrion's approval of both exact by-id paths before any write.
+
 Automatic service configuration is not implemented. Workloads/shpool remain
 disabled and service-specific drop-ins require
 `/run/personal-os/configuration-ready`. Do not manufacture that marker: listener,

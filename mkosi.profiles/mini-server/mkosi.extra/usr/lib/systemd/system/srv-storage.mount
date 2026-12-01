@@ -1,0 +1,14 @@
+[Unit]
+Description=Optional services RAID1 storage
+Documentation=man:systemd.mount(5)
+
+[Mount]
+What=/dev/disk/by-label/personal-storage
+Where=/srv/storage
+Type=ext4
+Options=nofail,nodev,nosuid
+DirectoryMode=0755
+TimeoutSec=15s
+
+[Install]
+WantedBy=local-fs.target

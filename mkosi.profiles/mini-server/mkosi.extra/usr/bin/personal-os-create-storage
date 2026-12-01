@@ -1,0 +1,113 @@
+#!/usr/bin/python3
+"""Explicit, destructive install operation; never called by boot or enrollment."""
+import json
+import os
+import re
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+ARRAY = Path("/dev/md/personal-storage")
+LABEL = "personal-storage"  # ext4's maximum label length is 16 bytes.
+
+
+def run(*argv):
+    return subprocess.run(argv, check=True, text=True, stdout=subprocess.PIPE).stdout
+
+
+def resolve_disks(paths):
+    if len(paths) != 2:
+        raise ValueError("Supply exactly two whole-disk /dev/disk/by-id paths")
+    disks = []
+    for name in paths:
+        # Check the original spelling before resolving: no /dev/sdX, partitions,
+        # directory traversal, nested paths or shell/option-like operands.
+        if not re.fullmatch(r"/dev/disk/by-id/[A-Za-z0-9_][A-Za-z0-9_.:+-]*", name):
+            raise ValueError(f"Not a whole-disk by-id path: {name}")
+        if re.search(r"-part[0-9]+$", name):
+            raise ValueError(f"Partition path is not a whole disk: {name}")
+        disk = Path(name).resolve(strict=True)
+        info = disk.stat()
+        if not stat.S_ISBLK(info.st_mode):
+            raise ValueError(f"Not a block device: {name}")
+        disks.append((disk, info.st_rdev))
+    if disks[0][1] == disks[1][1]:
+        raise ValueError("The paths refer to the same disk")
+    return disks
+
+
+def check_unused(disks):
+    if ARRAY.exists() or Path(f"/dev/disk/by-label/{LABEL}").exists():
+        raise ValueError("Storage already exists; do not recreate it")
+    for disk, _ in disks:
+        tree = json.loads(run("lsblk", "--json", "--tree", "--output", "PATH,TYPE,RO,MOUNTPOINTS", str(disk)))
+        roots = tree["blockdevices"]
+        if len(roots) != 1 or roots[0]["type"] != "disk":
+            raise ValueError(f"Not a whole disk: {disk}")
+        pending = list(roots)
+        while pending:
+            node = pending.pop()
+            # Active md/dm/crypt/LVM holders are not safe, even if unmounted.
+            # lsblk reports active swap as [SWAP] in MOUNTPOINTS.
+            if (node["type"] not in ("disk", "part") or node["ro"]
+                    or any(node.get("mountpoints") or [])):
+                raise ValueError(f"Mounted, swap, read-only or held device under {disk}")
+            pending.extend(node.get("children", []))
+
+
+def provision(paths):
+    if os.geteuid() != 0:
+        raise ValueError("Run as root on the target only")
+    disks = resolve_disks(paths)
+    check_unused(disks)
+    print("DESTROYS ALL DATA and partition tables on BOTH selected disks:", flush=True)
+    for name, (disk, _) in zip(paths, disks):
+        print(f"  {name} -> {disk}")
+        print(run("lsblk", "--output", "PATH,SIZE,MODEL,SERIAL,TYPE,FSTYPE,MOUNTPOINTS", str(disk)))
+    print("Creates GPT partition 1 on each, mdadm RAID1, and ext4 LABEL=personal-storage.")
+    phrase = "ERASE " + " ".join(paths)
+    if input(f"Type exactly '{phrase}' to proceed: ") != phrase:
+        raise ValueError("Confirmation did not match; no disks changed")
+    # Recheck after the human pause. This is not a lock against concurrent disk
+    # administration: do not run other disk tools while provisioning.
+    if resolve_disks(paths) != disks:
+        raise ValueError("Disk identity changed during confirmation")
+    check_unused(disks)
+    parts = []
+    for name, (disk, _) in zip(paths, disks):
+        run("wipefs", "--all", str(disk))
+        run("sgdisk", "--clear", "--new=1:0:0", "--typecode=1:fd00", str(disk))
+        run("blockdev", "--rereadpt", str(disk))
+        run("udevadm", "settle", "--timeout=10")
+        part = Path(name + "-part1").resolve(strict=True)
+        if (not stat.S_ISBLK(part.stat().st_mode)
+                or run("lsblk", "--noheadings", "--nodeps", "--output", "PKNAME", str(part)).strip()
+                != disk.name):
+            raise ValueError(f"Partition does not belong to selected disk: {part}")
+        run("wipefs", "--all", str(part))
+        parts.append(str(part))
+    # 'any' is mdadm's wildcard homehost: stock incremental assembly treats the
+    # array as local even after a hostname change, and can start it degraded.
+    # Never --force or --assume-clean: the initial mirror sync must run normally.
+    run("mdadm", "--create", str(ARRAY), "--metadata=1.2", "--level=1",
+        "--raid-devices=2", "--name=personal-storage", "--homehost=any", "--run", *parts)
+    run("udevadm", "settle", "--timeout=10")
+    run("mkfs.ext4", "-L", LABEL, str(ARRAY))
+    run("udevadm", "settle", "--timeout=10")
+    print("Created storage. Next: systemctl start srv-storage.mount")
+    print("Only after verifying the mount: mkdir -p /srv/storage/media")
+    print("No workload configuration or readiness was granted.")
+
+
+def main():
+    try:
+        provision(sys.argv[1:])
+    except (ValueError, OSError, subprocess.CalledProcessError, EOFError) as error:
+        print(f"Storage creation stopped: {error}. Inspect state; do not blindly retry.", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
