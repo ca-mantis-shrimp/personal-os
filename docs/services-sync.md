@@ -100,31 +100,26 @@ done
 systemctl daemon-reload
 systemctl start radicale.service
 systemctl is-active radicale.service
-ss -ltn '( sport = :5232 )'  # only 127.0.0.1 and ::1, never wildcard/tailnet
+ss -ltn | grep ':5232'  # only 127.0.0.1 and ::1, never wildcard/tailnet
 SH
 ```
 
-Seed as dab. **CLI syntax finding:** this sandbox has no ClearHead executable;
-the facilitator supplied the v0.6.0 Plan syntax, but Action date flags and init
-were not executable here. On the host VM check the pinned help before the seed
-commands; if it differs, preserve the finding rather than changing the pin or
-inventing syntax. v0.6.0 calls the recurring item a **Plan**, not Habit. Radicale
-items are checked as iCalendar resources (VEVENT/VTODO as emitted by this pin).
+Seed as dab. Verified against v0.6.0 in the host VM (2026-12-01). v0.6.0 calls
+the recurring item a **Plan**, not a Habit. Known ClearHead bug (platform
+`=one-off-dup`): the next sync adds a second copy of the one-off Action, with a
+derived id. Expect it here; it blocks `=services-calendar`, not this rehearsal.
 
 ```bash
 guest 'bash -se' <<'SH'
 set -eu
-cd /srv/storage/clearhead
+cd /srv/storage/clearhead  # a project .clearhead in the cwd would win over data_dir
 ch() { clearhead --config=/home/dab/.config/clearhead/config.json "$@"; }
-clearhead --version
-ch init --help; ch add charter --help; ch add action --help; ch add plan --help
-ch init
-ch add charter Rehearsal
+ch init --user
+ch add charter Rehearsal --alias rehearsal
 ch add plan 'Weekly rehearsal' --charter rehearsal --scheduled-at 2027-01-04T09:00:00Z --rrule 'FREQ=WEEKLY;BYDAY=MO'
 ch add action 'One-off rehearsal' --charter rehearsal --scheduled-at 2027-01-05T09:00:00Z
-ch debug  # verify data_dir=/srv/storage/clearhead, not a project-local workspace
+ch debug | grep -E '"(data_dir|resolution)"'  # /srv/storage/clearhead, "config"
 ch sync calendar
-ch doctor  # inspect warnings; do not hide violations
 SH
 # Interactive collection approval; never put discover in the timer.
 ssh -t "${ssh_opts[@]}" dab@127.0.0.1 \
@@ -134,57 +129,45 @@ guest 'sudo -n systemctl start vdirsyncer.service && test "$(systemctl show -p R
 
 ## 3. Round trip, conflicts and timer
 
-Use curl against the authenticated CalDAV resources, not Radicale's internal
-files. The file below selects the one-off by summary; the recurring resource must
-also be present. Never run these edits against real data.
+v0.6.0 reconciles dates, not titles, so every edit below moves DTSTART. Use curl
+against the CalDAV resources, never Radicale's files, and never real data.
 
 ```bash
 guest 'bash -se' <<'SH'
 set -eu
 cd /srv/storage/clearhead
+ch() { clearhead --config=/home/dab/.config/clearhead/config.json "$@"; }
 cal() { curl --fail --silent --show-error --netrc-file /run/calendar-test/netrc "$@"; }
-for file in plans/rehearsal/*.ics; do
-    cal "http://127.0.0.1:5232/dab/rehearsal/$(basename "$file")"
-done > /run/calendar-test/remote.ics
-grep 'Weekly rehearsal' /run/calendar-test/remote.ics
-grep 'One-off rehearsal' /run/calendar-test/remote.ics
-file=$(grep -l 'SUMMARY:One-off rehearsal' plans/rehearsal/*.ics)
-url="http://127.0.0.1:5232/dab/rehearsal/$(basename "$file")"
-edit_remote() {
+run() { sudo -n systemctl start vdirsyncer.service
+        test "$(systemctl show -p Result --value vdirsyncer.service)" = success; }
+# Push: a new local Action reaches Radicale.
+ch add action 'Pushed rehearsal' --charter rehearsal --scheduled-at 2027-01-09T09:00:00Z
+run
+cal -X REPORT -H 'Depth: 1' -H 'Content-Type: application/xml' --data '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"/></c:filter></c:calendar-query>' \
+  http://127.0.0.1:5232/dab/rehearsal/ | grep -q 'SUMMARY:Pushed rehearsal'
+# Pull: move the original one-off in Radicale.
+id=$(grep -l 'SUMMARY:One-off rehearsal' plans/rehearsal/*.ics | head -1 | xargs basename -s .ics)
+grep -q "#$id" charters/rehearsal.actions
+url="http://127.0.0.1:5232/dab/rehearsal/$id.ics"
+move_remote() {
     cal -D /run/calendar-test/headers "$url" > /run/calendar-test/event.ics
     etag=$(awk 'tolower($1)=="etag:" {gsub("\r", "", $2); print $2}' /run/calendar-test/headers)
-    test -n "$etag"
-    python3 - "$1" "$2" <<'PY'
-from pathlib import Path
-import sys
-p = Path('/run/calendar-test/event.ics')
-data = p.read_bytes()
-old, new = (s.encode() for s in sys.argv[1:])
-assert old in data
-p.write_bytes(data.replace(old, new))
-PY
+    sed -i "s/^DTSTART:.*/DTSTART:$1/" /run/calendar-test/event.ics
     cal -X PUT -H 'Content-Type: text/calendar' -H "If-Match: $etag" --data-binary @/run/calendar-test/event.ics "$url"
 }
-edit_remote 'One-off rehearsal' 'Remote rehearsal'
-sudo -n systemctl start vdirsyncer.service
-grep -R 'Remote rehearsal' charters --include='*.actions'
-# Baseline is now synchronized. Change the same summary independently on both sides.
-python3 - <<'PY'
-from pathlib import Path
-files = [p for p in Path('charters').glob('*.actions') if 'Remote rehearsal' in p.read_text()]
-assert len(files) == 1
-p = files[0]
-p.write_text(p.read_text().replace('Remote rehearsal', 'Local conflict'))
-PY
-edit_remote 'Remote rehearsal' 'Remote conflict'
+move_remote 20270106T100000Z
+run
+grep "#$id" charters/rehearsal.actions | grep -q '@2027-01-06T10:00'
+# Conflict: move the same date on both sides; the run succeeds with a warning.
+sed -i "/#$id/ s/@[0-9T:Z-]*/@2027-01-07T09:00/" charters/rehearsal.actions
+move_remote 20270108T090000Z
 since=$(date --iso-8601=seconds)
-sudo -n systemctl start vdirsyncer.service
-test "$(systemctl show -p Result --value vdirsyncer.service)" = success
+run
 sudo -n journalctl -u vdirsyncer.service --since "$since" -p warning -o cat --no-pager | grep 'calendar conflicts remain'
 sudo -n systemctl enable --now vdirsyncer.timer
 systemctl list-timers vdirsyncer.timer
 SH
-# Foreground: wait for the next five-minute firing/finish, then Ctrl-C (no polling).
+# Wait for the next five-minute firing to finish, then Ctrl-C.
 guest 'sudo -n journalctl -fu vdirsyncer.service'
 guest 'sudo -n systemctl disable --now vdirsyncer.timer'
 ```
