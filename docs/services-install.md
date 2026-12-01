@@ -1,7 +1,7 @@
 # Services: boot tiny-server from a USB stick
 
-Darrion runs this on the desktop, in **bash** (the login shell is fish). This
-**erases the chosen USB stick**, not the N150's internal Fedora disk. Confirm the
+On the desktop, run `bash` from fish first: failed checks exit only that subshell,
+returning to fish. This **erases the chosen USB stick**, not the N150's Fedora disk. Confirm the
 exact whole-disk by-id path at the write; do not attach either 4 TB storage disk
 for first boot. No installer UKI, internal-disk copy or automatic service setup.
 Secure Boot enrollment is **deferred**; leave it off for this first boot.
@@ -10,6 +10,8 @@ Secure Boot enrollment is **deferred**; leave it off for this first boot.
 
 Use the reviewed personal-os branch, a clean checkout and the desktop's existing
 signing pair (same as [the dev pod](install-dev-pod.md)); never generate replacements.
+If a run stops before step 3 finishes, unmount its staging ESP if mounted, then delete
+its printed staging directory (`rm -r -- <printed-path>`); restart from step 1.
 
 ```bash
 set -euo pipefail
@@ -17,9 +19,10 @@ set +x                            # never trace credentials
 umask 077
 ulimit -c 0
 cd ~/Products/personal-os
+test -z "$(git status --porcelain)"        # abort if dirty (including untracked files)
 git fetch origin
 git merge --ff-only origin/personal-os
-git status --short; git log -1 --oneline   # stop if dirty or not the reviewed revision
+git log -1 --oneline                      # stop if not the reviewed revision
 version=$(date -u +%Y%m%d%H%M%S)
 k=$HOME/.local/share/personal-os/keys
 signing=(--secure-boot-key="$k/mkosi.key" --secure-boot-certificate="$k/mkosi.crt"
@@ -40,6 +43,7 @@ anyone holding the stick can recover these inputs. Keep custody until removal.
 
 ```bash
 work=$(mktemp -d "$HOME/.local/share/personal-os/services-install.XXXXXXXX")
+printf 'Private staging directory: %s\n' "$work"
 python3 - "$HOME/.ssh/id_ed25519.pub" "$work/personal-os.account.json" <<'PY'
 import json, pathlib, sys
 identity = {"version": 1, "username": "dab", "uid": 1000, "gid": 1000,
@@ -61,12 +65,16 @@ done
 ## 3. Write only the approved stick and stage its ESP
 
 Inspect model, serial, capacity and mountpoints; unmount its partitions first.
-**Stop if unsure.** Never substitute the internal disk or an external storage disk.
+**Stop if unsure; never pick the external homed drive (NS-PCNVMEHDE, 931.5G, RM=0)**,
+the internal disk or either storage disk. Refuse unless USB, removable and unmounted.
 
 ```bash
 read -rp 'Exact USB whole-disk /dev/disk/by-id path: ' stick
 [[ $stick == /dev/disk/by-id/* && $stick != *-part* && -b $stick ]]
-lsblk -o PATH,SIZE,MODEL,SERIAL,TRAN,FSTYPE,MOUNTPOINTS "$stick"
+lsblk -o PATH,SIZE,MODEL,SERIAL,TRAN,RM,FSTYPE,MOUNTPOINTS "$stick"
+[[ $(lsblk -dnro TRAN "$stick") == usb && $(lsblk -dnro RM "$stick") == 1 ]]
+mountpoints=$(lsblk -nr -o MOUNTPOINTS "$stick")
+[[ -z ${mountpoints//[[:space:]]/} ]]
 read -rp "Type ERASE $stick to destroy this stick: " confirm
 [[ $confirm == "ERASE $stick" ]]
 sudo dd if="$raw" of="$stick" bs=4M conv=fsync status=progress
@@ -82,26 +90,26 @@ rm -r -- "$work"                 # only this private staging directory
 
 ## 4. First boot on the N150
 
-Secure Boot **off**, select the stick in the firmware boot menu; leave Fedora
-untouched. If the menu is hard to reach, from the old system `efibootmgr` lists
-the removable entry: `sudo efibootmgr --bootnext <num>` then `sudo systemctl reboot`
-([dev-pod firmware notes](install-dev-pod.md)). Do not create/delete Fedora entries.
+Secure Boot **off**: boot the stick, leaving Fedora untouched. From the old system,
+`efibootmgr` lists the removable entry: `sudo efibootmgr --bootnext <num>` then
+`sudo systemctl reboot` ([firmware notes](install-dev-pod.md)); never edit Fedora entries.
 First boot repartitions the stick and seals root/swap to the TPM; `/home` is plain.
-`systemd-cryptenroll` asks for a recovery key/passphrase with **no timeout**: press
-Enter to skip, since the script below enrolls recovery next. `systemd-firstboot`
-may ask locale/timezone: `en_US.UTF-8`, `America/Los_Angeles`. Firmware menus, USB/TPM
-hardware behavior and prompts without mkosi's firstboot credentials are **untested
-on hardware**; the VM cannot establish these. Stop and preserve failures, no blind retry.
+At `systemd-cryptenroll`'s recovery prompt (**no timeout**), press Enter to skip;
+the script below enrolls recovery next. For locale/timezone: `en_US.UTF-8`,
+`America/Los_Angeles`. Firmware menus, USB/TPM behavior and prompts are **untested on
+hardware**; a VM cannot establish these. Preserve failures, no blind retry.
 
 ## 5. Access, recovery, and stop before storage (desktop)
 
+At the N150 console, log in as `dab` with the console passphrase and run `ip -br a`
+to read its address; then on the desktop:
 ```bash
 read -rp 'tiny-server address: ' addr
 ssh "dab@$addr"                  # verify the fresh host fingerprint at the console
 ssh -t "dab@$addr" 'sudo tailscale up'  # Darrion enrolls a fresh identity, no Tailscale SSH
 scripts/store-recovery-keys "dab@$addr" root  # root only: /home is not LUKS
 # Only after successful enrollment, 1Password storage AND unlock verification:
-ssh "dab@$addr" 'sudo rm /boot/loader/credentials/*.cred'
+ssh "dab@$addr" "sudo sh -c 'rm -v /boot/loader/credentials/*.cred'"
 ssh "dab@$addr" 'hostnamectl; systemctl --failed; tailscale status'
 ```
 

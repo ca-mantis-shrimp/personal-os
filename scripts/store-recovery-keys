@@ -13,6 +13,7 @@ case $host in
     *@*) target=$host ;;
     *) target=root@$host ;;
 esac
+label=${host##*@}  # Keep the SSH user in target, not in 1Password labels.
 remote() {
     case $target in
         root@*) ssh "$target" "$@" ;;
@@ -25,12 +26,12 @@ for v in "$@"; do
     dev=/dev/disk/by-designator/$v-luks
     key=$(remote systemd-cryptenroll --unlock-tpm2-device=auto \
         --recovery-key --wipe-slot=recovery "$dev")
-    item=$(printf %s "$key" | jq -Rs --arg title "$host $v LUKS recovery key" \
-        --arg note "systemd-cryptenroll recovery key for $dev on $host, enrolled $(date -I)." \
+    item=$(printf %s "$key" | jq -Rs --arg title "$label $v LUKS recovery key" \
+        --arg note "systemd-cryptenroll recovery key for $dev on $label, enrolled $(date -I)." \
         '{title: $title, category: "PASSWORD", fields: [
             {id: "password", type: "CONCEALED", purpose: "PASSWORD", label: "password", value: .},
             {id: "notesPlain", type: "STRING", purpose: "NOTES", label: "notesPlain", value: $note}]}' |
-        op item create --tags "luks,$host" --format json -)
+        op item create --tags "luks,$label" --format json -)
     ref=$(printf %s "$item" | jq -r '"op://\(.vault.id)/\(.id)/password"')
     op read -n "$ref" | remote cryptsetup open --test-passphrase --key-file=- "$dev"
     echo "$v: stored as $ref and unlocks $dev"

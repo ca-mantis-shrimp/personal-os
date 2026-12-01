@@ -48,6 +48,7 @@ class StoreRecoveryKeysTests(unittest.TestCase):
             ("devbox", [], "root@devbox", []),
             ("root@devbox", ["root"], "root@devbox", []),
             ("dab@tiny-server", ["root"], "dab@tiny-server", ["sudo", "-n"]),
+            ("dab@192.0.2.1", ["root"], "dab@192.0.2.1", ["sudo", "-n"]),
         ):
             with self.subTest(target=target), tempfile.TemporaryDirectory() as temporary:
                 work = Path(temporary)
@@ -75,8 +76,16 @@ class StoreRecoveryKeysTests(unittest.TestCase):
                          "--key-file=-", dev],
                     ])
                 self.assertEqual(remote, expected)
-                self.assertEqual(sum(name == "op" and args[:2] == ["item", "create"]
-                                     for name, args, data in events), len(remote) // 2)
+                items = [(args, json.loads(data)) for name, args, data in events
+                         if name == "op" and args[:2] == ["item", "create"]]
+                self.assertEqual(len(items), len(remote) // 2)
+                label = destination.split("@", 1)[1]
+                for volume, (args, item) in zip(volumes or ["root", "home"], items):
+                    self.assertEqual(item["title"], f"{label} {volume} LUKS recovery key")
+                    self.assertEqual(args[args.index("--tags") + 1], f"luks,{label}")
+                    note = item["fields"][1]["value"]
+                    self.assertIn(f"for /dev/disk/by-designator/{volume}-luks on {label},", note)
+                    self.assertNotIn("@", note)
                 self.assertNotIn("synthetic-recovery-key", result.stdout + result.stderr)
                 self.assertNotIn("synthetic-recovery-key", json.dumps(remote))
 
