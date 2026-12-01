@@ -1,0 +1,8 @@
+# review 20261201-051838/review.4pkUCr: land by claude-opus-5-5
+mkosi.profiles/mini-server/mkosi.extra/usr/lib/systemd/system/syncthing@.service.d/30-services-syncthing.conf:14: nit: review.4pkUCr#1 ReadWritePaths lists /srv/storage/clearhead and /srv/storage/syncthing without a '-' prefix, so a mounted mirror missing either directory fails with 226/NAMESPACE, and the packaged Restart=on-failure may retry until the start limit — Fails closed, which is correct, but the reason is unclear to the operator; the install boundary in the doc is the only guidance
+docs/services-syncthing.md:70: nit: review.4pkUCr#2 The help check greps '--home|--gui-address' (passes if either is present) and never checks --no-restart/--no-upgrade, which the ExecStart also uses — Syncthing 2.x changed its CLI; an unsupported flag would only show up as a start failure in step 3 instead of being caught by this check
+docs/services-syncthing.md:1: nit: review.4pkUCr#3 283-line runbook with substantial test-only XML/REST scaffolding — Owner prioritises simplicity, and the sibling services-sync brief explicitly asked to keep runbooks short after a 316-line one was flagged
+# fix 20261201-051838/3 by gpt-6.1-sol, answering review review.4pkUCr
+fixed: review.4pkUCr#1
+fixed: review.4pkUCr#2
+fixed: review.4pkUCr#3
