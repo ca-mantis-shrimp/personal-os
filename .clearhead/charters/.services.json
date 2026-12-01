@@ -87,6 +87,11 @@
         "at": "2026-12-01T06:01:48Z",
         "by": "agent:claude",
         "text": "06:01Z: =calendar-remote decided: Radicale on tiny-server is the hub. Phone access via =services-tailnet. Still blocked by =one-off-dup and the Plan-to-Habit rename; =syncthing-merge question open for the brief."
+      },
+      {
+        "at": "2026-12-01T06:13:37Z",
+        "by": "agent:claude",
+        "text": "06:13Z: phone path landed (=services-tailnet, docs/services-tailnet.md). At switch-on, after sealing credentials: tailscale serve Radicale on 443 and sync a throwaway event from DAVx5 before real calendars."
       }
     ],
     "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
@@ -148,6 +153,11 @@
         "at": "2026-12-01T06:10:07Z",
         "by": "agent:claude",
         "text": "06:10Z: worker done: ec91ed5 (loopback contract tests), dcd9f70 (75-line docs/services-tailnet.md, link from services-access.md). Gate 173 tests. Claude review started (svc-tailnet-review). Next: review, land; no VM step."
+      },
+      {
+        "at": "2026-12-01T06:13:37Z",
+        "by": "agent:claude",
+        "text": "06:13Z: landed as merge c338049 (ec91ed5 loopback contract tests, dcd9f70 docs/services-tailnet.md, 6f058ae nit fixes: 67 lines). Review: land, three nits fixed. Host unittest 173 OK. Real acceptance is Darrion's at install: serve Radicale on 443, DAVx5 syncs a throwaway event. Darrion is turning on MagicDNS/HTTPS certificates."
       }
     ]
   }
