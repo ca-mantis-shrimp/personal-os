@@ -52,6 +52,13 @@
         "by": "agent:claude",
         "text": "Darrion, 2026-12-01: no drive yet; one will be bought and attached to the desktop, so ripping happens there."
       }
+    ],
+    "01a22ef2-f83d-7e52-b5ec-f51970288b1d": [
+      {
+        "at": "2026-12-01T00:44:53Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-01: keep playing with a warning; it is a server, so staying up and playing matters most. Replaces the archived design's stop-until-accepted rule for this box."
+      }
     ]
   }
 }
