@@ -16,6 +16,11 @@
         "at": "2026-12-01T04:32:52Z",
         "by": "agent:claude",
         "text": "04:32Z: fix round (session 3, pi, $0.14) committed c7dbbf6: ReadWritePaths= reset before the grant (Darrion: full overwrite is fine, so no /usr/bin check in install-clearhead), gate drop-in now a regular file; gate 165 green. Host checks of ClearHead v0.6.0 by the facilitator: seed needs init --user and add charter --alias rehearsal; sync calendar reconciles dates only, not titles, so the runbook's round trip and conflict must edit DTSTART, not SUMMARY; with ~/.config/clearhead present a read-only home works; a project .clearhead in the cwd wins over --config data_dir. ClearHead bug filed as platform =one-off-dup: a one-off Action's own .ics is realized as a second Action on the next sync, so it blocks =services-calendar, not this landing. Next: rebuild of c7dbbf6 (new private dir in scratchpad sync-work-dir), VM rehearsal, runbook corrections, land."
+      },
+      {
+        "at": "2026-12-01T04:47:35Z",
+        "by": "agent:claude",
+        "text": "04:47Z: landed 52f41e9 (agent-land, gate green), runbook corrected after landing in 3b90a67 (c7dbbf6 had test-locked it). Host VM rehearsal of c7dbbf6 passed every step: configuration gate refuses; Radicale ReadWritePaths=/srv/storage/radicale only, StateDirectory empty, listens on 127.0.0.1 and ::1 only; seed, manual discover, first run under ProtectHome=read-only; push of a new Action to Radicale; a date moved in Radicale pulled into the .actions file; a date moved on both sides logged the warning and the run succeeded; the timer fired on its own at 04:40; with both disks removed, Radicale and the sync refused and nothing was written. Facilitator verdict recorded (agree; missed: stale inventory test, fixed in 219038c). Open for =services-calendar: platform =one-off-dup."
       }
     ],
     "01a22ee6-7af6-7440-8daf-d29d78bb81f6": [
@@ -65,6 +70,13 @@
         "at": "2026-12-01T00:44:53Z",
         "by": "agent:claude",
         "text": "Darrion, 2026-12-01: keep playing with a warning; it is a server, so staying up and playing matters most. Replaces the archived design's stop-until-accepted rule for this box."
+      }
+    ],
+    "01a22fa8-a490-78d2-9589-2712335b4d18": [
+      {
+        "at": "2026-12-01T04:47:36Z",
+        "by": "agent:claude",
+        "text": "2026-12-01, facilitator: =services-sync landed and rehearsed in a VM. A new blocker for switching the timer on: ClearHead bug platform =one-off-dup (each scheduled one-off Action gets a second copy on the next sync, and in one workspace a calendar date move unscheduled the original). Switch on only after a ClearHead release fixes it and the pin moves."
       }
     ]
   }
