@@ -27,6 +27,8 @@ This is not installation readiness or a storage/workload integration pass.
 - Interactive Tailscale enrollment on the target (`sudo tailscale up`), by
   Darrion, with a fresh identity. Do not copy the old Fedora tailnet state or
   enable Tailscale SSH: normal OpenSSH remains the access policy over the tailnet.
+  After enrollment, [set up tailnet HTTPS with Tailscale Serve](services-tailnet.md)
+  for Radicale and later hub services; their backends stay on loopback.
 - Production signing-key custody, Secure Boot enrollment and recovery/rescue
   access still need deliberate resolution before installation. This increment
   does not resolve those pre-existing requirements.
