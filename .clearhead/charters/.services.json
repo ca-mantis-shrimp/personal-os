@@ -180,6 +180,11 @@
         "at": "2026-12-01T19:18:16Z",
         "by": "agent:claude",
         "text": "2026-12-01 19:18Z, facilitator. Corrections and findings. (1) devbox CAN reach the desktop: ssh desktop logs in as backup-admin (uid 1000, wheel), which holds ~/.local/share/personal-os/keys and sees the stick as /dev/sdb (57.8G 'USB 3.2.1 FD', Arch ISO layout). The 07:29Z note was wrong. (2) VM rehearsal of the stick path (throwaway keys, 58G disk, null-key .cred files in ESP loader/credentials, no SMBIOS): personal-os-account FAILED with 'Invalid account configuration' because LoadCredential= hands the still-encrypted blob to the helper; SMBIOS rehearsals passed only because SMBIOS creds are plaintext. With ImportCredential= instead (uncommitted edit in personal-os), both the ESP path and the SMBIOS path enroll dab: hostname tiny-server, key SSH, passwordless sudo, sshd and tailscaled active. (3) Unmasked first boot stops at systemd-cryptenroll-firstboot on the console (1 recovery key, 2 passphrase, 3 FIDO2, empty to skip), no timeout. store-recovery-keys needs root ssh, which the services image refuses. On hardware without mkosi's SMBIOS firstboot creds, systemd-firstboot may also ask for locale and timezone (desktop: en_US.UTF-8, US/Pacific); untested. Next: land the ImportCredential fix with a cross-vendor review, then docs/services-install.md."
+      },
+      {
+        "at": "2026-12-01T19:33:27Z",
+        "by": "agent:claude",
+        "text": "2026-12-01 19:33Z, facilitator: =stick-install landed (37fdc2b, docs/services-install.md). Step 1 done on the desktop over ssh desktop: signed with the desktop keys from 1d8c673, raw=~/Products/personal-os/mkosi.output/arch/PersonalOS_20261201193225_x86-64.raw (sha256 6fef4fb4...fafa). Steps 2 to 5 are Darrion's: the console passphrase, the sudo write to the stick (/dev/sdb today, 57.8G USB 3.2.1 FD, RM=1), and the N150 console. Storage stays a separate go."
       }
     ],
     "01a23053-4444-7832-b816-448e489e12ec": [
