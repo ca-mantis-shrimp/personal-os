@@ -1,0 +1,8 @@
+# Manual, synthetic mount-gate check only. Never enabled and no network listener.
+[Unit]
+Description=Prove the reusable services storage gate
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/touch /srv/storage/.personal-os-storage-check
