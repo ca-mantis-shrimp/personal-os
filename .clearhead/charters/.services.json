@@ -169,6 +169,20 @@
         "by": "agent:claude",
         "text": "2026-12-01 06:21Z, Darrion: MagicDNS and HTTPS certificates are on in the tailnet admin. Remaining install steps: enroll tiny-server, serve Radicale, DAVx5 throwaway event."
       }
+    ],
+    "01a23053-4432-76d3-bc12-8ff68c377652": [
+      {
+        "at": "2026-12-01T07:29:35Z",
+        "by": "agent:claude",
+        "text": "Plan for the brief (next session): docs/services-install.md, run by Darrion on the desktop since the keys live there: build mini-server-arch signed with the desktop key; put the account credential in ESP loader/credentials as the dev-pod did (null-key creds need Secure Boot off at first boot); write the stick by /dev/disk/by-id; boot the N150 from USB with Secure Boot off; check SSH key-only, tailscale up, then storage. Before any storage step: the two 4 TB disks may hold data, and personal-os-create-storage erases them, so that is a separate explicit go from Darrion. Facilitator cannot reach the desktop (no SSH key on dabdesktop-1)."
+      }
+    ],
+    "01a23053-4444-7832-b816-448e489e12ec": [
+      {
+        "at": "2026-12-01T07:29:35Z",
+        "by": "agent:claude",
+        "text": "2026-12-01 06:45Z, Darrion: boot tiny-server from the services image on the USB stick, signed with the desktop's key, if we are confident it will work. Facilitator: confidence is in the VM-tested pieces, not first boot on the N150 (firmware Secure Boot, TPM, USB boot, real slow USB disks and how the account arrives without SMBIOS are untested). The stick path is the cheap way to find out: the N150's Fedora disk is untouched, so a failed boot costs a rewrite."
+      }
     ]
   }
 }
