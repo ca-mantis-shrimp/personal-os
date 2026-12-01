@@ -89,6 +89,11 @@
         "at": "2026-12-01T05:18:49Z",
         "by": "agent:claude",
         "text": "05:18Z: dispatched as run 20261201-051838 (svc-syncthing, pi gpt-6.1-sol), predicted as services-syncthing. Next: Claude review (agent-run --in 20261201-051838 --harness claude --read-only, label svc-syncthing-review), fix round if needed, host VM rehearsal per the worker's runbook (helpers: copy the svc-sync pattern: clean copy at /var/tmp/svc-syncthing-src, storage steps 1-4), then land. If agent-land's test lock refuses a docs fix, commit it after the merge, as for =services-sync."
+      },
+      {
+        "at": "2026-12-01T05:25:33Z",
+        "by": "agent:claude",
+        "text": "05:25Z: worker session 1 finished; Claude review started as session 2 (svc-syncthing-review). Next: read the review, then fix, host VM rehearsal, land."
       }
     ]
   }
