@@ -1,0 +1,8 @@
+# review 20261201-060748/2: land by claude-opus-5-5
+docs/services-tailnet.md:35: nit: 2#1 'Tailscale provisions/renews the certificate' asserts automatic renewal, which neither cited page states: kb 1242 says only 'automatically provisioned', and kb 1153 says renewing tailscale cert certificates is the user's job. — It is a claim the doc's own references do not support. Say 'provisions', or point at a source that covers Serve renewal.
+docs/services-tailnet.md:36: nit: 2#2 The storage location for the persisted serve config ('tailscaled's state under /var/lib/tailscale') is not in kb 1242. The documented behaviour is only that --bg resumes after reboot or down/up. — Small unverified detail. It is consistent with the dev-pod note about /var/lib/tailscale and is likely true, but it could be cut to keep the doc short.
+docs/services-tailnet.md:5: nit: 2#3 The doc is under the 80-line cap but repeats some points: the tailnet-only and no-Funnel caveats, 'no image change/new unit', and 'install-time acceptance, not a VM test' all restate the brief. — The owner wants short docs. A few sentences could go without losing any operator step.
+# fix 20261201-060748/3 by gpt-6.1-sol, answering review 2
+fixed: 2#1
+fixed: 2#2
+fixed: 2#3
