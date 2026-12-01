@@ -1,0 +1,8 @@
+# review 20261201-034450/2: land after fixes by claude-opus-5-5
+mkosi.profiles/mini-server/mkosi.extra/usr/lib/systemd/system/radicale.service.d/30-services-sync.conf:7: should-fix: 2#1 ReadWritePaths= adds /srv/storage/radicale to the stock unit's list instead of resetting it, while StateDirectory= is cleared — If the stock Arch unit lists a /var/lib/radicale path that only StateDirectory creates, Radicale fails with 226/NAMESPACE; otherwise it keeps write access outside the mirror. Add an empty ReadWritePaths= line first and check the stock unit on the host
+mkosi.profiles/mini-server/mkosi.extra/usr/lib/systemd/system/vdirsyncer.service.d/10-configuration-gate.conf:1: nit: 2#2 The system unit's configuration gate is a symlink into the user-unit drop-in folder — Removing those user drop-ins when the user timer is retired leaves a dangling link that systemd ignores, so the system service loses its gate without any error; point both at a shared file like storage-required.conf
+scripts/install-clearhead.py:58: nit: 2#3 Release executables are written to /usr/bin by basename without checking for existing files — An executable whose name clashes with a system tool would silently replace it; refuse when the target already exists
+mkosi.profiles/mini-server-arch/mkosi.conf:21: nit: 2#4 The full apache package is installed only for htpasswd — It adds a web server to the services image; python-bcrypt, already installed, can produce the bcrypt entry
+docs/services-sync.md:1: nit: 2#5 The runbook is 223 lines — The brief asked for a short runbook after the 316-line storage runbook was flagged
+# fix 20261201-034450/3 by gpt-6.1-sol, answering review 2
+fixed: 2#1
