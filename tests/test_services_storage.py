@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import stat
+import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -19,8 +20,8 @@ IDS = ["/dev/disk/by-id/virtio-storage-a", "/dev/disk/by-id/virtio-storage-b"]
 DISKS = [Path("/dev/vdb"), Path("/dev/vdc")]
 
 
-def load_helper():
-    loader = importlib.machinery.SourceFileLoader("create_storage", str(SCRIPT))
+def load_helper(script=SCRIPT):
+    loader = importlib.machinery.SourceFileLoader("storage_helper", str(script))
     spec = importlib.util.spec_from_loader(loader.name, loader)
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
@@ -45,14 +46,27 @@ class StorageConfigTests(unittest.TestCase):
         self.assertNotIn("RequiredBy", mount["Install"])
         self.assertEqual(preset_for("srv-storage.mount"), "enable")
         device = SYSTEM / r"dev-disk-by\x2dlabel-personal\x2dstorage.device.d/10-timeout.conf"
-        self.assertEqual(config(device)["Unit"]["JobTimeoutSec"], "15s")
+        # Allow a slow USB disk plus mdadm's stock 30-second degraded grace.
+        self.assertEqual(config(device)["Unit"]["JobTimeoutSec"], "120s")
 
-    def test_stock_incremental_assembly_gets_degraded_start_before_mount_timeout(self):
-        # mdadm's udev rule schedules its stock last-resort timer for an
-        # incomplete local array. Creation uses --homehost=any for that reason.
-        text = (SYSTEM / "mdadm-last-resort@.timer.d/10-storage-timeout.conf").read_text()
-        self.assertIn("OnActiveSec=\nOnActiveSec=3s\n", text)
-        self.assertNotIn("ExecStart", text)  # retain distro assembly implementation
+    def test_stock_degraded_start_timer_is_not_shortened(self):
+        self.assertFalse((SYSTEM / "mdadm-last-resort@.timer.d/10-storage-timeout.conf").exists())
+
+    def test_local_monitor_enabled_without_network_notifications(self):
+        self.assertEqual(preset_for("mdmonitor.service"), "enable")
+        dropin = config(SYSTEM / "mdmonitor.service.d/10-storage-alert.conf")
+        self.assertEqual(dropin["Unit"]["DefaultDependencies"], "yes")
+        self.assertIn("srv-storage.mount", dropin["Unit"]["After"].split())
+        self.assertEqual(dropin["Install"]["WantedBy"], "multi-user.target")
+        command = dropin["Service"]["ExecStart"].split()
+        self.assertEqual(command, ["/usr/bin/mdadm", "--monitor", "--syslog",
+                                  "--config=/dev/null",
+                                  "--program=/usr/libexec/personal-os-storage-alert",
+                                  "/dev/md/personal-storage"])
+        # /dev/null prevents inheriting MAILADDR, even without --scan.
+        self.assertNotIn("--scan", command)
+        alert = SHARED / "usr/libexec/personal-os-storage-alert"
+        self.assertTrue(alert.stat().st_mode & stat.S_IXUSR)
 
     def test_reusable_mount_guard_and_manual_stub(self):
         guard_path = SHARED / "usr/share/personal-os/storage-required.conf"
@@ -81,6 +95,66 @@ class StorageConfigTests(unittest.TestCase):
             for path in (directory / "usr/lib/systemd").rglob("*"):
                 if path.is_file() and not path.is_symlink():
                     self.assertNotIn("personal-os-create-storage", path.read_text())
+
+
+class StorageAlertTests(unittest.TestCase):
+    def setUp(self):
+        self.helper = load_helper(SHARED / "usr/libexec/personal-os-storage-alert")
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        root = Path(temporary.name)
+        self.md = root / "sys/md127/md"
+        self.md.mkdir(parents=True)
+        self.motd = root / "motd.d/70-personal-os-storage"
+        for context in (patch.object(self.helper, "SYS_BLOCK", root / "sys"),
+                        patch.object(self.helper, "MOTD", self.motd)):
+            context.start()
+            self.addCleanup(context.stop)
+        logging = patch.object(self.helper.subprocess, "run")
+        self.log = logging.start()
+        self.addCleanup(logging.stop)
+        self.state(0)
+
+    def state(self, degraded, state="clean"):
+        (self.md / "degraded").write_text(str(degraded))
+        (self.md / "array_state").write_text(state)
+
+    def test_degraded_boot_warns_in_journal_and_public_motd(self):
+        self.state(1)
+        self.helper.alert("DegradedArray", "/dev/md127")
+        self.assertIn("WARNING", self.motd.read_text())
+        self.assertIn("DegradedArray", self.motd.read_text())
+        self.assertEqual(stat.S_IMODE(self.motd.stat().st_mode), 0o644)
+        command = self.log.call_args.args[0]
+        self.assertIn("--priority=daemon.warning", command)
+        self.assertIn("personal-os-storage", command)
+
+    def test_failure_and_disappearance_warn_even_with_stale_healthy_sysfs(self):
+        for event in ("Fail", "FailSpare", "DeviceDisappeared"):
+            with self.subTest(event=event):
+                self.helper.alert(event, "/dev/md127")
+                self.assertIn(event, self.motd.read_text())
+
+    def test_healthy_array_has_no_warning_and_test_event_is_not_a_failure(self):
+        self.helper.alert("TestMessage", "/dev/md127")
+        self.assertFalse(self.motd.exists())
+        self.log.assert_not_called()
+
+    def test_recovery_clears_warning_only_when_kernel_confirms_healthy(self):
+        self.helper.alert("Fail", "/dev/md127")
+        self.state(1)
+        self.helper.alert("RebuildFinished", "/dev/md127")
+        self.assertTrue(self.motd.exists())
+        self.state(0)
+        self.helper.alert("SpareActive", "/dev/md127")
+        self.assertFalse(self.motd.exists())
+
+    def test_missing_or_inactive_array_is_not_reported_healthy(self):
+        self.helper.alert("NewArray", "/dev/md/missing")
+        self.assertTrue(self.motd.exists())
+        self.state(0, "inactive")
+        self.helper.alert("RebuildFinished", "/dev/md127")
+        self.assertTrue(self.motd.exists())
 
 
 class StorageCreationTests(unittest.TestCase):
