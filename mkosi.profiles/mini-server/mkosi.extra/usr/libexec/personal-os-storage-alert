@@ -1,0 +1,48 @@
+#!/usr/bin/python3
+"""Local mdmonitor event hook; never stops the array or its workloads."""
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+SYS_BLOCK = Path("/sys/class/block")
+MOTD = Path("/run/motd.d/70-personal-os-storage")
+FAILURES = {"DegradedArray", "Fail", "FailSpare", "DeviceDisappeared", "SparesMissing"}
+
+
+def alert(event, device):
+    md = SYS_BLOCK / Path(device).resolve().name / "md"
+    try:
+        healthy = (int((md / "degraded").read_text()) == 0 and
+                   (md / "array_state").read_text().strip() in
+                   {"clean", "active", "active-idle", "readonly", "read-auto"})
+    except (OSError, ValueError):
+        healthy = False
+
+    if healthy and event not in FAILURES:
+        MOTD.unlink(missing_ok=True)
+        return
+
+    message = (f"WARNING: services storage {device}: {event}; array degraded, "
+               "failed or unavailable. Inspect /proc/mdstat and mdadm --detail "
+               "/dev/md/personal-storage. Mounted workloads continue while possible.")
+    # mdadm --syslog already logs failure/degraded events at critical priority.
+    # Also log this state-derived warning, including unavailable-at-start cases.
+    subprocess.run(["/usr/bin/logger", "--priority=daemon.warning", "--tag",
+                    "personal-os-storage", "--", message], check=True)
+    MOTD.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
+    # Publish atomically and world-readable even under a private service umask.
+    with tempfile.NamedTemporaryFile(mode="w", dir=MOTD.parent, delete=False) as output:
+        temporary = Path(output.name)
+        try:
+            output.write(message + "\n")
+            output.flush()
+            os.fchmod(output.fileno(), 0o644)
+            temporary.replace(MOTD)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    alert(sys.argv[1], sys.argv[2])

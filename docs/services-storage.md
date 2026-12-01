@@ -1,20 +1,31 @@
-# Services storage increment: host VM check
+# Services storage: disposable host rehearsal
 
-The services role adds `mdadm`; the shared mini-server tree supplies an optional
-ext4 mount at `/srv/storage`, selected by `LABEL=personal-storage` (16 bytes),
-and an **explicit, destructive target operation** `personal-os-create-storage`.
-Nothing partitions, creates an array or formats a disk at boot. Existing arrays
-are assembled by the package's stock mdadm udev incremental rules, not an image
-UUID or a custom assembly daemon. Creation uses metadata 1.2 and
-`--homehost=any`, mdadm's wildcard homehost, so hostname changes do not make the
-array foreign. The stock `mdadm-last-resort@.timer` gets a 3-second grace period
-for degraded assembly, inside the label device's 15-second job timeout.
+**Policy (Darrion, 2026-12-01): one missing mirror disk must not stop storage or
+its workloads. Warn locally; availability wins.** `srv-storage.mount` mounts
+ext4 `LABEL=personal-storage` at `/srv/storage` with `nofail`, wanted by (not
+ordered before) `local-fs.target`. Stock mdadm udev assembly retains its **30 s**
+degraded-start timer; the label device waits **120 s** for slow USB discovery
+plus assembly. Mount-command timeout remains 15 s. Absent storage must not block
+SSH; dependent workloads refuse the unmounted directory. Mount failures remain
+visible in `systemctl --failed`.
 
-`srv-storage.mount` has `nofail`, is only **wanted** by `local-fs.target`, and is
-not ordered before it. Missing disks must not prevent SSH/operator access.
-Mount-command timeout is also 15 seconds. No automount, fallback directory-based
-storage or configuration-ready marker is introduced. A mount failure may appear
-in `systemctl --failed`; do not mask it to claim a clean boot.
+`mdmonitor.service` is enabled, ordered after the optional mount attempt, and
+monitors `/dev/md/personal-storage` only. `--syslog` logs failure/degraded events
+at critical priority; its local hook also logs warnings via `logger` and writes
+world-readable `/run/motd.d/70-personal-os-storage` for SSH's stock Arch PAM
+`pam_motd`. No mail or network notification: the monitor uses `--config=/dev/null`.
+The hook refreshes at monitor start and on every event; confirmed healthy state
+clears the MOTD. mdadm may exit with no redundant array. After manually starting
+an array, restart the monitor. Monitoring never stops mounted workloads.
+
+Assembly itself is still distro-wide, **not an allowlist** (review `2#2` deferred).
+A UUID-free `ARRAY ... name=any:personal-storage` plus `AUTO -all` is possible,
+but stock mdadm reads it from `/etc`; this image's ordinary tmpfiles population
+of mutable `/etc` is not ordered before first-boot udev coldplug. Enforcement
+would require early config provisioning or replacing stock udev rules, beyond
+this bounded fix. No UUID is
+baked in. Do not attach unrelated arrays or cloned members. Creation uses
+metadata 1.2, name `personal-storage` and wildcard `--homehost=any`.
 
 ## Install inputs and workload contract
 
@@ -23,18 +34,12 @@ in `systemctl --failed`; do not mask it to claim a clean boot.
   each with GPT partition 1 of Linux RAID type, mdadm RAID1, ext4 at
   `/srv/storage`; media lives at `/srv/storage/media`. This rehearsal authorizes
   **no physical writes**, installation, backups or real workloads.
-- The script rejects non-by-id paths, partition operands, duplicate devices,
-  non-block/whole-disk devices, read-only/mounted/swap/active-holder disks and an
-  already-present storage array/label. It prints resolved disks and
-  size/model/serial/layout, requires typing `ERASE` and **both supplied paths**,
-  then checks again. No `--yes`, `--force` or `--assume-clean`. Run no concurrent
-  disk administration. A failure can leave partial changes: inspect and preserve
-  evidence; do not blindly retry. This is not a recovery or disk migration tool.
-- The label must be unique among attached filesystems. Existing arrays not made
-  by the script need deliberate operator review of their metadata, assembly and
-  filesystem label; do not reformat an existing array just to obtain the label.
-  Do not attach cloned array members or duplicate labels. No UUID or production
-  disk identity belongs in image source.
+- `personal-os-create-storage` is an explicit destructive target operation, never
+  a boot action. It checks whole-disk by-id operands and busy/read-only state,
+  prints disk identities, requires `ERASE` and **both supplied paths**, then
+  rechecks. No concurrent disk administration, force or blind retries after a
+  partial failure. Review existing arrays instead of reformatting for a label;
+  labels must be unique. No production disk identity belongs in image source.
 - Reusable **system-service** gate:
   `/usr/share/personal-os/storage-required.conf`. Link/copy it into
   `/etc/systemd/system/<workload>.service.d/20-storage-gate.conf`, then
@@ -44,74 +49,33 @@ in `systemctl --failed`; do not mask it to claim a clean boot.
   disappears. It is **additional to**, not a replacement for, the existing
   configuration gates. User-manager units cannot require system-manager mounts;
   future user/rootless workload integration must address that explicitly.
-- `personal-os-storage-check.service` is a manual, non-enabled synthetic stub
-  using exactly that shared gate. It touches a marker **inside** the mount and
-  has no listener or operational service configuration. No real workload or
-  backup is enabled by this increment. Do not manufacture
-  `/run/personal-os/configuration-ready`.
-- Access/enrollment inputs, signing custody and recovery/install decisions remain
-  as in [services-access.md](services-access.md). This is not installation
-  readiness, backup validation, hot-unplug fault recovery or a TPM-loss test.
+- `personal-os-storage-check.service` is a manual, non-enabled stub touching a
+  marker **inside** that mount. No real workload, backup or configuration-ready
+  marker is enabled. Access/signing inputs remain as in
+  [services-access.md](services-access.md). This proves neither installation
+  readiness, backups, surprise-unplug recovery nor TPM-loss recovery.
 
 ## Disposable host rehearsal
 
-From the repository root in **bash**, with mkosi 27.1+, working KVM/QEMU/UEFI/
-swtpm in its tools tree, Python 3, OpenSSL and OpenSSH. No host packages/services
-are changed. Check port **42224** is free and no competing test VM is running.
-Only fresh, file-backed disks are attached: a 30 GiB ephemeral OS disk and two
-2 GiB sparse data files, with 4 CPUs and 4 GiB RAM. No host disks, USB devices,
-shared directories or management sockets. QMP is a private Unix socket for this
-owned VM only. No tailnet enrollment is needed.
-
-Use **one foreground VM process for the whole rehearsal**. Guest reboots preserve
-its firmware, swtpm and ephemeral OS state; relaunching mkosi 27.1 creates a new
-TPM and is not equivalent. Disk removal below uses QMP SCSI hot-unplug and then a
-guest reboot, so each subsequent boot assembles from only the remaining disks.
-Unmount and stop this test array before each detach; this tests boot-time
-availability, not surprise removal under active I/O.
-Wait on console boot/shutdown notifications, not polling loops. Preserve failures
-and do not blindly retry or launch competing VMs.
+Run from the repository root in **bash**, with mkosi 27.1+, KVM/QEMU/UEFI/swtpm,
+Python 3, OpenSSL and OpenSSH. Check port **42224** is free and no competing VM
+exists. One foreground VM: 4 CPUs/4 GiB RAM, 30 GiB ephemeral OS and two fresh
+2 GiB sparse data files; no host disks/USB, shares, management sockets or tailnet.
+Guest reboots retain firmware/TPM/OS state; do not relaunch mkosi. Stop/unmount the
+array before QMP detach: this tests boot availability, not active-I/O unplug.
+Wait for console notifications, never poll or blindly retry. Preserve failures.
 
 ### 1. Private inputs and build (terminal A, foreground)
 
+Reuse **step 1 only** of [services-access.md](services-access.md#1-private-inputs-and-build-foreground),
+including its summary/build: same role, disposable account/signing credentials,
+`work`, `image` and `signing` arrays. Inspect mdadm + ext4/GPT tools too. Do **not**
+boot its VM; use step 2 below. In that same shell:
+
 ```bash
-set -euo pipefail
-umask 077
-work=$(mktemp -d "${TMPDIR:-/var/tmp}/services-storage.XXXXXXXX")
-printf 'Private test directory: %s\n' "$work"
 git rev-parse HEAD > "$work/source-commit"
-version=$(date -u +%Y%m%d%H%M%S)
-ssh-keygen -q -t ed25519 -N '' -C services-storage-test -f "$work/ssh"
-openssl req -new -x509 -newkey rsa:2048 -nodes -days 2 \
-  -subj /CN=services-storage-test/ -keyout "$work/sign.key" -out "$work/sign.crt"
-# Discard the random disposable passphrase, retaining only its private hash.
-openssl rand -base64 32 | openssl passwd -6 -stdin > "$work/console.hash"
-python3 - "$work" <<'PY'
-import base64
-import json
-import pathlib
-import sys
-p = pathlib.Path(sys.argv[1])
-identity = {"version": 1, "username": "dab", "uid": 1000, "gid": 1000,
-            "hostname": "services-storage-test", "shell": "/usr/bin/bash",
-            "ssh_public_keys": [(p / "ssh.pub").read_text().strip()],
-            "passwordless_sudo": True}
-(p / "account.json").write_text(json.dumps(identity))
-for name, source in (("personal-os.account.json", "account.json"),
-                     ("personal-os.console-password.hash", "console.hash")):
-    value = base64.b64encode((p / source).read_bytes()).decode()
-    (p / (name + ".smbios")).write_text("io.systemd.credential.binary:" + name + "=" + value)
-PY
-# New regular files only, never /dev paths. Synthetic serials/WWNs below are VM-only.
+# Fresh regular files only; serials/WWNs below are VM-only.
 truncate -s 2G "$work/storage-a.raw" "$work/storage-b.raw"
-image=(--output-directory="$work/image" --image-version="$version")
-signing=(--secure-boot-key="$work/sign.key" --secure-boot-certificate="$work/sign.crt"
-         --verity-key="$work/sign.key" --verity-certificate="$work/sign.crt"
-         --sign-expected-pcr-key="$work/sign.key" --sign-expected-pcr-certificate="$work/sign.crt")
-scripts/mkosi-arch mini-server-arch "${image[@]}" "${signing[@]}" summary
-# Inspect: services/shared tree, mdadm + ext4/GPT tools, signed UKI/PCR/verity,
-# TPM root/swap, no dev-pod, personal dotfiles or image credentials.
-scripts/mkosi-arch mini-server-arch "${image[@]}" "${signing[@]}" build
 ```
 
 Keep keys, hashes and credentials out of arguments/logs and Git; no shell tracing.
@@ -146,7 +110,7 @@ or agent keys; changed host keys are not automatically accepted.
 
 ```bash
 set -euo pipefail
-work=/var/tmp/services-storage.REPLACE_WITH_PRINTED_SUFFIX
+work=/var/tmp/services-access.REPLACE_WITH_PRINTED_SUFFIX
 ssh_opts=(-F /dev/null -p 42224 -i "$work/ssh" -o IdentitiesOnly=yes
           -o IdentityAgent=none -o UserKnownHostsFile="$work/known_hosts"
           -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=10)
@@ -162,7 +126,8 @@ ssh -t "${ssh_opts[@]}" dab@127.0.0.1 \
 # ERASE /dev/disk/by-id/wwn-0x50000000000000a1 /dev/disk/by-id/wwn-0x50000000000000b1
 
 guest 'sudo -n systemctl reset-failed srv-storage.mount;
-       sudo -n systemctl start srv-storage.mount'
+       sudo -n systemctl start srv-storage.mount &&
+       sudo -n systemctl restart mdmonitor.service'
 guest 'set -eu
        test "$(findmnt -rn --mountpoint /srv/storage -o FSTYPE)" = ext4
        sudo -n mkdir -p /srv/storage/media
@@ -185,16 +150,16 @@ Wait for the **new boot** on terminal A before continuing. Do not restart mkosi.
 
 ### 4. Prove assembly/mount and stub after reboot (terminal B)
 
-The same function is used after the degraded boot. It verifies that ext4 is on
-an assembled RAID1, rather than merely finding a directory or a successful stub
-exit from before reboot. Each `guest` invocation is a fresh connection.
+Reuse this check after degraded boot; it proves real RAID1/ext4 and stub I/O,
+not merely a directory. Each `guest` call is a fresh connection.
 
 ```bash
 check_storage() {
   guest "sudo -n sh -se -- $1" <<'SH'
 set -eu
 expected_degraded=$1
-systemctl is-active multi-user.target sshd.service tailscaled.service srv-storage.mount
+systemctl is-active multi-user.target sshd.service tailscaled.service srv-storage.mount mdmonitor.service
+systemctl is-enabled mdmonitor.service
 source=$(findmnt -rn --mountpoint /srv/storage -o SOURCE)
 test "$(readlink -f "$source")" = "$(readlink -f /dev/disk/by-label/personal-storage)"
 test "$(findmnt -rn --mountpoint /srv/storage -o FSTYPE)" = ext4
@@ -212,14 +177,17 @@ findmnt --mountpoint /srv/storage
 SH
 }
 check_storage 0
+guest 'test ! -e /run/motd.d/70-personal-os-storage;
+       systemctl show "dev-disk-by\\x2dlabel-personal\\x2dstorage.device" -p JobTimeoutUSec;
+       systemctl cat mdadm-last-resort@.timer'
+# Expect device JobTimeoutUSec=2min and stock OnActiveSec=30 (no 3 s override).
+# Real slow-USB discovery remains a hardware check, not proven by virtio-SCSI.
 ```
 
 ### 5. Remove one disk, reboot, prove degraded mount (terminal B)
 
-This bounded QMP helper waits for the actual deletion event (not resource
-polling). It talks only to the private socket of this session. The raw files
-remain on the host for receipts, but removed devices are absent from the guest,
-including across the following guest reboots. Never remove the OS device.
+This bounded QMP helper waits for deletion acknowledgement. Raw files remain
+for receipts; removed devices stay absent across reboots. Never remove the OS.
 
 ```bash
 qmp_remove() {
@@ -261,6 +229,15 @@ qmp_remove storage-b
 guest 'test ! -e /dev/disk/by-id/wwn-0x50000000000000b1 && sudo -n systemctl reboot'
 # WAIT for the new boot in terminal A before running:
 check_storage 1
+# The monitor logs critical mdadm events and warning-priority local alerts.
+guest 'set -eu
+       sudo -n journalctl -b -t mdadm -p warning -o cat --no-pager | grep DegradedArray
+       sudo -n journalctl -b -t personal-os-storage -p warning -o cat --no-pager | grep "WARNING: services storage"
+       grep WARNING /run/motd.d/70-personal-os-storage
+       test "$(stat -c %a /run/motd.d/70-personal-os-storage)" = 644'
+# Actual SSH login (not a remote command); PAM must display the warning.
+printf 'exit\n' | ssh -tt "${ssh_opts[@]}" dab@127.0.0.1 > "$work/degraded-login.txt"
+grep 'WARNING: services storage' "$work/degraded-login.txt"
 ```
 
 ### 6. Remove the remaining disk, reboot, prove fail-closed (terminal B)

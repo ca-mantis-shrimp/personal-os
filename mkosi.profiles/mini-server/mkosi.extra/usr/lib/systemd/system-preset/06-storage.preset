@@ -1,2 +1,4 @@
 # Optional at boot: the mount uses nofail and only Wants from local-fs.target.
 enable srv-storage.mount
+# Local journal and SSH MOTD warnings; no network notifications.
+enable mdmonitor.service
