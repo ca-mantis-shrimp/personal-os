@@ -1,0 +1,8 @@
+# review 20261130-235944/2: land after fixes by claude-opus-5-5
+mkosi.profiles/mini-server/mkosi.extra/usr/lib/systemd/system/mdadm-last-resort@.timer.d/10-storage-timeout.conf:5: should-fix: 2#1 The degraded-start grace period is cut from mdadm's 30 s default to 3 s for every array, and the label device wait is 15 s (dev-disk-by\x2dlabel-personal\x2dstorage.device.d/10-timeout.conf:3). — USB hard disks can show up more than 3 s apart, so the mirror would often start degraded with a slow but healthy disk, causing resyncs and periods of running on one disk with no alerting. Boot no longer waits on this mount, so the archived 30 s targets cost little.
+mkosi.profiles/mini-server-arch/mkosi.conf:13: nit: 2#2 mdadm is installed with no mdadm.conf AUTO policy, so its standard udev rules assemble any RAID array on any attached disk, and the 3 s timer starts non-foreign ones degraded. — Starting an array writes to that array's metadata on disks other than the two storage disks. The archived design wanted assembly limited to the recorded array; an AUTO line limited to local arrays would do that without putting any disk identity in the image.
+docs/services-storage.md:1: nit: 2#3 The VM walkthrough is 316 lines. — The project asks for simplicity and proportional safeguards; it could be shorter.
+# fix 20261130-235944/3 by gpt-6.1-sol, answering review unknown
+fixed: 2#1
+fixed: 2#3
+declined: 2#2 — UUID-free name matching is possible, but enforcing it reliably before first-boot udev coldplug requires early /etc provisioning or changing stock assembly rules. Deferred to avoid expanding this bounded fix; the runbook documents unrestricted assembly.
