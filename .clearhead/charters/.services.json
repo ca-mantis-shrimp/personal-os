@@ -84,6 +84,13 @@
         "text": "2026-12-01 05:38Z: =services-syncthing landed. Open question for the brief (from its review): Syncthing and the vdirsyncer timer both write /srv/storage/clearhead as dab with no coordination, so live edits on the desktop plus the 5-minute timer can make Syncthing conflict copies; =syncthing-merge would resolve them. Decide at brief time whether =services-calendar waits on =syncthing-merge."
       }
     ],
+    "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
+      {
+        "at": "2026-12-01T06:00:33Z",
+        "by": "agent:claude",
+        "text": "2026-12-01 06:00Z, Darrion: 'we are syncing google calendar to radicale using davx5 on android'. Reading: Radicale is the hub (option A or C). Open: DAVx5 syncs each account into Android's calendar store separately and does not copy between them (davx5 manual; no bridge found), so how Google events reach Radicale is unclear. Asked Darrion. Either way the phone needs Radicale on the tailnet; it is loopback-only today."
+      }
+    ],
     "01a22fac-125c-77c2-b0a8-3c802fb95493": [
       {
         "at": "2026-12-01T05:18:05Z",
