@@ -133,6 +133,16 @@
         "at": "2026-12-01T06:04:31Z",
         "by": "agent:claude",
         "text": "BRIEF (facilitator, 2026-12-01 06:05Z). Goal: from the tailnet, Darrion's phone (DAVx5) reaches Radicale on tiny-server over HTTPS, and every later hub service gets in the same way, while every service keeps listening on loopback only. Mechanism: tailscale serve. tailscaled already persists a --bg serve config in its own state (/var/lib/tailscale, on the encrypted root), and serve needs an enrolled node, which exists only after Darrion's install-time 'tailscale up' (docs/services-access.md). So the serve config is an install step, not an image unit: the image ships nothing new for this, and an image unit would duplicate tailscale's own persistence while being untestable in the VM. Deliverables: (1) docs/services-tailnet.md, at most 80 lines, linked from the enrollment step in services-access.md: prerequisites (node enrolled; MagicDNS and HTTPS certificates enabled in the tailnet admin; HTTPS publishes the machine name, not the tailnet name, in public Certificate Transparency logs, so check the name first), the Radicale command (sudo tailscale serve --bg --https=443 http://127.0.0.1:5232; check the flags against the packaged tailscale's 'tailscale serve --help', since syntax changed across versions), how to check it (tailscale serve status; from another tailnet device, curl -u dab https://<machine>.<tailnet>.ts.net/.well-known/caldav follows to Radicale; DAVx5 account with base URL https://<machine>.<tailnet>.ts.net/), how to undo it, and a port table: Radicale 443; Jellyfin its own HTTPS port when =services-jellyfin lands; the Syncthing GUI stays on the SSH tunnel its runbook gives (it rejects non-localhost Host headers unless its host check is relaxed, out of scope). With Radicale or the mirror down, serve returns an error and nothing falls back. (2) A contract test in tests/ that every hub service in the services tree listens on loopback only (radicale.conf hosts; the Syncthing drop-in's --gui-address), so tailnet exposure can only come through serve; red first is not possible for an invariant that already holds, so say so in the test commit. Tests first, Conventional Commits, docs out of test: commits. No VM acceptance: serve cannot run without a real tailnet, and enrolling a VM is out of bounds; the real check is Darrion's at install (phone syncs a test event through DAVx5). Review checks the commands against Tailscale's current docs. Short closing report."
+      },
+      {
+        "at": "2026-12-01T06:07:33Z",
+        "by": "agent:claude",
+        "text": "06:08Z, Darrion: will turn on HTTPS certificates in the tailnet admin. Dispatched (pi gpt-6.1-sol, label svc-tailnet), predicted as services-tailnet; Claude review next."
+      },
+      {
+        "at": "2026-12-01T06:07:33Z",
+        "by": "agent:claude",
+        "text": "Note: brief's port plan keeps Radicale on 443."
       }
     ]
   }
