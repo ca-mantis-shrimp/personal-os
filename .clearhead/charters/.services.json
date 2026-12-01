@@ -11,6 +11,13 @@
         "text": "Landed 2026-11-30 as 4b844bd (run 20261130-230604, pi gpt-6.1-sol, Claude review). Host gate: the image built and all four checks passed in a KVM VM. Install still needs: the desktop public key, hostname, console passphrase hash, interactive tailscale up, recovery-key enrollment at the cryptenroll prompt, and Secure Boot key custody (docs/services-access.md)."
       }
     ],
+    "01a1bd0b-ee0d-78d3-9180-ef9582998c32": [
+      {
+        "at": "2026-12-01T04:32:52Z",
+        "by": "agent:claude",
+        "text": "04:32Z: fix round (session 3, pi, $0.14) committed c7dbbf6: ReadWritePaths= reset before the grant (Darrion: full overwrite is fine, so no /usr/bin check in install-clearhead), gate drop-in now a regular file; gate 165 green. Host checks of ClearHead v0.6.0 by the facilitator: seed needs init --user and add charter --alias rehearsal; sync calendar reconciles dates only, not titles, so the runbook's round trip and conflict must edit DTSTART, not SUMMARY; with ~/.config/clearhead present a read-only home works; a project .clearhead in the cwd wins over --config data_dir. ClearHead bug filed as platform =one-off-dup: a one-off Action's own .ics is realized as a second Action on the next sync, so it blocks =services-calendar, not this landing. Next: rebuild of c7dbbf6 (new private dir in scratchpad sync-work-dir), VM rehearsal, runbook corrections, land."
+      }
+    ],
     "01a22ee6-7af6-7440-8daf-d29d78bb81f6": [
       {
         "at": "2026-12-01T00:09:19Z",
