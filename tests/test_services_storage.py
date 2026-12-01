@@ -173,6 +173,13 @@ class StorageCreationTests(unittest.TestCase):
             self.helper.provision(IDS)
         self.assertEqual(self.destructive_calls(), [])
 
+    def test_lsblk_requests_tree_for_recursive_busy_checks_without_name_column(self):
+        self.provision()
+        inspections = [call for call in self.calls if call[0] == "lsblk" and "--json" in call]
+        self.assertTrue(inspections)
+        # lsblk emits children[] only with NAME in the output or explicit --tree.
+        self.assertTrue(all("--tree" in call for call in inspections))
+
     def test_explicit_creation_is_gpt_raid1_ext4_and_not_force_or_assume_clean(self):
         self.provision()
         calls = self.destructive_calls()
