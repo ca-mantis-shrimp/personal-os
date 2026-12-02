@@ -234,6 +234,13 @@
         "by": "agent:claude",
         "text": "Correction, 2026-12-02: dab on the desktop no longer exists (homectl list shows no home areas; Darrion: wiped). backup-admin is the only desktop user, so its key is the only choice."
       }
+    ],
+    "01a234b4-07e8-7ab3-81a7-ab464995a15a": [
+      {
+        "at": "2026-12-02T03:03:39Z",
+        "by": "agent:claude",
+        "text": "2026-12-02: with Darrion's go, slot 1 (password) wiped on tiny-server; root LUKS now tpm2 and recovery. The image fix is still open."
+      }
     ]
   }
 }
