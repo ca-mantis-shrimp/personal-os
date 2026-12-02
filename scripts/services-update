@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Build a signed services image on the desktop and stage it on the services node with systemd-sysupdate.
+# Run anywhere that reaches the desktop over SSH; the desktop reaches the node (backup-admin's key).
+# It does not reboot. The dev-pod twin is scripts/devpod-update; steps and gotchas: docs/install-dev-pod.md,
+# Updating. Usage: scripts/services-update [node] [desktop-host] [version]
+# Defaults: dab@tiny-server, desktop, and a fresh build; a given version stages that existing build instead.
+set -euo pipefail
+
+node=${1:-dab@tiny-server}
+desktop=${2:-desktop}
+version=${3:-}
+build=$([ -n "$version" ] && echo no || echo yes)
+version=${version:-$(date -u +%Y%m%d%H%M%S)}
+
+# Every ssh, scp and systemd-run --pipe inside the heredoc has its stdin closed: without it, ssh reads the rest of this script from stdin.
+# The desktop's login shell is fish, so the script goes to sh. The build runs as a transient user unit,
+# so it survives a dropped connection; --wait --pipe streams it here.
+ssh "$desktop" sh -s -- "$version" "$node" "$build" <<'EOF'
+set -eu
+version=$1 node=$2 build=$3 stage=/var/tmp/pos-update-$1
+cd ~/Products/personal-os
+if [ "$build" = yes ]; then
+git fetch -q origin
+git merge --ff-only -q origin/personal-os
+git log --oneline -1
+echo "== build $version"
+k=~/.local/share/personal-os/keys
+systemd-run --user --wait --pipe --collect --quiet --unit="services-build-$version" \
+  -p WorkingDirectory="$PWD" \
+  bash scripts/mkosi-arch mini-server-arch --image-version="$version" \
+    --secure-boot-key=$k/mkosi.key --secure-boot-certificate=$k/mkosi.crt \
+    --verity-key=$k/mkosi.key --verity-certificate=$k/mkosi.crt \
+    --sign-expected-pcr-key=$k/mkosi.key --sign-expected-pcr-certificate=$k/mkosi.crt --force build </dev/null
+fi
+
+echo "== copy to $node:$stage"
+cd mkosi.output/arch
+files=$(ls PersonalOS_"$version"_x86-64.efi PersonalOS_"$version"_x86-64.usr-*.raw)
+[ "$(echo "$files" | wc -l)" = 4 ] || { echo "expected 4 files, got: $files" >&2; exit 1; }
+ssh -n "$node" mkdir -p "$stage/definitions"
+scp -q $files "$node:$stage/" </dev/null
+scp -q ../../mkosi.sysupdate/*.transfer "$node:$stage/definitions/" </dev/null
+
+echo "== checksum"
+local_sums=$(sha256sum $files)
+remote_sums=$(ssh -n "$node" "cd $stage && sha256sum $(echo $files)")
+[ "$local_sums" = "$remote_sums" ] || { echo "checksum mismatch" >&2; exit 1; }
+
+echo "== sysupdate"
+ssh -n "$node" "sudo /usr/lib/systemd/systemd-sysupdate --definitions=$stage/definitions --transfer-source=$stage update"
+echo "== staged $version on $node; reboot when ready (the old slot stays as fallback, TriesLeft=3)."
+echo "A newly added service needs 'sudo systemctl preset <unit>' once after the reboot."
+EOF
