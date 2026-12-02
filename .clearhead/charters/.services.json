@@ -14,6 +14,11 @@
         "at": "2026-12-02T03:01:13Z",
         "by": "agent:claude",
         "text": "2026-12-02 03:01Z: recovery key enrolled (root LUKS slots: tpm2, password, recovery) and stored in 1Password by Darrion; ESP credentials removed; running, no failed units, on the tailnet. Install steps done through runbook step 4. Next: storage, which needs Darrion's go on both 4 TB disk paths. Open: where the password slot came from (asked Darrion)."
+      },
+      {
+        "at": "2026-12-02T03:05:41Z",
+        "by": "agent:claude",
+        "text": "2026-12-02 03:05Z: Darrion said erase (the WD40EZAX held a 140G desktop-backup from March 2025, an old whole-system copy; Darrion chose not to keep it). Created with personal-os-create-storage on ata-WDC_WD40EFPX-68C6CN0_WD-WX22D55EMYVE and ata-WDC_WD40EZAX-00C8UB0_WD-WX52D847K1PS (both in one USB dock); md127 RAID1 [UU], ext4 personal-storage mounted at /srv/storage (3.6T), /srv/storage/media made. Initial resync started at about 32 MB/s, estimated 33 h; usable meanwhile."
       }
     ],
     "01a1bd0b-edf6-74d3-ad29-16117ab97de8": [
