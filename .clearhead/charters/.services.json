@@ -210,6 +210,13 @@
         "by": "agent:claude",
         "text": "Landed 37fdc2b at 19:32Z after one fix round (fixed 2#1-2#4). Open nit for the install: the runbook's store-recovery-keys call labels the 1Password item by the typed address; after tailscale up, use dab@tiny-server so the item is named tiny-server. Next under =services-install: build signed on the desktop (ssh desktop works), then Darrion's go to write the stick."
       }
+    ],
+    "01a23409-e653-77e1-924b-8d9a6586d52c": [
+      {
+        "at": "2026-12-02T00:26:21Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-02: backup-admin's key, since that is the user they have on the desktop. The runbook stands as written."
+      }
     ]
   }
 }
