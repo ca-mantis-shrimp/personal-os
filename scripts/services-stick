@@ -64,8 +64,8 @@ main() {
     work=$(mktemp -d "$HOME/.local/share/personal-os/services-install.XXXXXXXX")
     trap cleanup EXIT
     make_credentials "$work"
-    read -rp "Type ERASE $stick to destroy this stick: " confirm
-    [[ $confirm == "ERASE $stick" ]] || die "not confirmed; nothing written"
+    read -rp "Type ERASE to destroy everything on the stick shown above: " confirm
+    [[ $confirm == ERASE ]] || die "not confirmed (expected ERASE); nothing written"
     sudo dd if="$raw" of="$stick" bs=4M conv=fsync status=progress
     sudo blockdev --rereadpt "$stick"
     sudo udevadm settle

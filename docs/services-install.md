@@ -40,7 +40,7 @@ raw="$PWD/mkosi.output/arch/PersonalOS_${version}_x86-64.raw"
 **Stop if unsure; never pick the external NVMe drive (NS-PCNVMEHDE, 931.5G, RM=0)**,
 the internal disk or either storage disk. It asks for the console passphrase from
 1Password in your own terminal (no agent capture, history, arguments or logs), then
-for `ERASE <path>`, then sudo. The [account schema and access policy](services-access.md)
+for `ERASE`, then sudo. The [account schema and access policy](services-access.md)
 stay unchanged. Null-key encryption is **not secret storage**: anyone holding the stick
 can recover these inputs. Keep custody until removal.
 
