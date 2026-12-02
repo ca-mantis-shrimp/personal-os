@@ -9,6 +9,11 @@
         "at": "2026-12-02T02:59:45Z",
         "by": "agent:claude",
         "text": "2026-12-02: the N150 boots the services image from the PNY stick (first try failed at repartition, fixed by a BIOS change; Darrion turned the TPM on, presumably). hostname tiny-server, running, no failed units, LAN 192.168.1.65, tailnet 100.111.207.80. Root LUKS has tpm2 plus a password slot (asked Darrion). Left: store-recovery-keys (Darrion, 1Password), then remove the ESP credentials, then storage with its own go."
+      },
+      {
+        "at": "2026-12-02T03:01:13Z",
+        "by": "agent:claude",
+        "text": "2026-12-02 03:01Z: recovery key enrolled (root LUKS slots: tpm2, password, recovery) and stored in 1Password by Darrion; ESP credentials removed; running, no failed units, on the tailnet. Install steps done through runbook step 4. Next: storage, which needs Darrion's go on both 4 TB disk paths. Open: where the password slot came from (asked Darrion)."
       }
     ],
     "01a1bd0b-edf6-74d3-ad29-16117ab97de8": [
