@@ -1,0 +1,12 @@
+# review 20261202-031235/2: land after fixes by claude-opus-5-5
+docs/services-jellyfin.md:90: should-fix: 2#1 VM check lines starting with `!` (lines 65 and 90) never fail the script: bash set -e ignores negated commands. Only the final line 94 affects the exit status. — The checks that UDP 7359/1900 are closed and that the unit is inactive before the waiver can silently pass. Use `if ...; then exit 1; fi` as line 69 does.
+docs/services-jellyfin.md:24: should-fix: 2#2 The installed-target steps start jellyfin without first checking that the jellyfin user exists and is in render. Both come only from sysusers, and systemd-sysusers.service runs only when ConditionNeedsUpdate=|/etc is met (or a sysusers credential is passed). — If the image update does not trigger sysusers, start fails with an unknown user, or QSV silently lacks the render node. Add `id jellyfin` (expect render) with `sudo systemd-sysusers` as the fallback; it is safe to re-run.
+docs/services-jellyfin.md:41: nit: 2#3 In 12.1 the setup wizard is open to anonymous requests until completed. The runbook says to restrict 8443 to Darrion's device but gives no command. — Any tailnet peer that can reach 8443 before Darrion finishes could create the admin. Finishing the wizard over an SSH tunnel to 127.0.0.1:8096 before adding the Serve mapping avoids the gap.
+mkosi.profiles/mini-server-arch/mkosi.extra/usr/share/personal-os/jellyfin-tmpfiles.conf:8: nit: 2#4 `d /srv/storage/media 0755 dab dab` resets the media root's owner and mode on every service start. — A later deliberate change to the media root's permissions is silently undone at the next start.
+docs/services-jellyfin.md:92: nit: 2#5 `test ! -w /srv/storage/media` as jellyfin already passes from normal permissions (dab-owned, 0755). — It does not prove that ReadOnlyPaths= is in effect in the service's namespace.
+# fix 20261202-031235/3 by gpt-6.1-sol, answering review 2
+fixed: 2#1
+fixed: 2#2
+fixed: 2#3
+fixed: 2#4
+fixed: 2#5
