@@ -121,6 +121,11 @@
         "at": "2026-12-01T06:23:15Z",
         "by": "agent:claude",
         "text": "06:21Z: tailnet prerequisites done (MagicDNS, HTTPS certificates on)."
+      },
+      {
+        "at": "2026-12-02T03:13:07Z",
+        "by": "agent:claude",
+        "text": "2026-12-02, facilitator: Darrion named Radicale sync the big thing next to Jellyfin. Hold changed: the rename no longer gates the timer (vdirsyncer refuses an emptied storage, StorageEmpty in vdirsyncer/cli/utils.py on tiny-server), but platform =one-off-dup does: Darrion's workspace (desktop, backup-admin ~/.local/share/clearhead, with plans/) would get every scheduled one-off doubled. Also needs =configuration-ready. Install steps unchanged: Radicale credentials from 1Password, Syncthing pairing with the desktop workspace, manual discovery, one cycle, then the timer."
       }
     ],
     "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
