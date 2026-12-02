@@ -291,6 +291,11 @@
         "at": "2026-12-02T07:19:19Z",
         "by": "agent:claude",
         "text": "07:19Z: fix landed b6850ed (mkosi.postoutput pads the split sig to 16 KiB, tests/test_verity_sig_padding.py). scripts/vm-update-test written, not yet committed: boots an old image in a VM, dirties the _empty B slot, stages the new version with sysupdate, reboots, passes when the new version boots. Running red (unpadded sig) and green on the desktop: old 20261202070000, new 20261202071807 (the Jellyfin and markers build), outputs kept in /var/tmp/pos-builds since --force builds clean mkosi.output. Done when red fails and green passes; then commit the script and complete this action. Side note: the gate fails without PYTHONDONTWRITEBYTECODE=1 when __pycache__ appears under mkosi.extra (test_config flags it)."
+      },
+      {
+        "at": "2026-12-02T07:38:01Z",
+        "by": "agent:claude",
+        "text": "07:37Z: scripts/vm-update-test (6bf2123) red/green on the desktop: old 20261202070000 -> new 20261202071807. Unpadded signature: 'Timed out waiting for device /dev/disk/by-designator/root', emergency mode, as on tiny-server. Padded (b6850ed): the new version booted. Updates to tiny-server may resume, each one through vm-update-test first."
       }
     ]
   }
