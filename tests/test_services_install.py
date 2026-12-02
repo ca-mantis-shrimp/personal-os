@@ -8,24 +8,22 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = ROOT / "docs/services-install.md"
+SCRIPT = ROOT / "scripts/services-stick"
 
 
 class ServicesInstallTests(unittest.TestCase):
     def setUp(self):
         self.text = DOC.read_text()
 
-    def test_bounded_runbook_and_aborted_staging_cleanup(self):
+    def test_bounded_runbook(self):
         self.assertLess(len(self.text.splitlines()), 120)
         self.assertIn('run `bash`', self.text)
         self.assertIn('returning to fish', self.text)
-        self.assertIn('before step 3 finishes', self.text)
-        self.assertIn('rm -r -- <printed-path>', self.text)
-        self.assertIn('printf \'Private staging directory: %s\\n\' "$work"', self.text)
+        self.assertIn('scripts/services-stick "$raw" /dev/disk/by-id/', self.text)
         self.assertIn('NS-PCNVMEHDE', self.text)
         self.assertIn('931.5G', self.text)
-        self.assertIn('homed', self.text)
         self.assertIn('never pick', self.text)
-        console = self.text.index('ip -br a', self.text.index('## 5.'))
+        console = self.text.index('ip -br a', self.text.index('## 4.'))
         self.assertLess(console, self.text.index('ssh "dab@$addr"'))
         self.assertIn('log in as `dab` with the console passphrase', self.text)
 
@@ -47,18 +45,20 @@ class ServicesInstallTests(unittest.TestCase):
                     self.assertEqual(result.returncode == 0, not status)
                     self.assertEqual('build' in result.stdout, not status)
 
-    def test_disk_metadata_checks_refuse_unsafe_targets(self):
-        # Execute the runbook checks before confirmation/dd, not a parallel copy.
-        start = self.text.index('lsblk -o PATH,')
-        end = self.text.index('read -rp "Type ERASE', start)
-        checks = self.text[start:end]
-        self.assertLess(end, self.text.index('sudo dd '))
-        self.assertIn('&& -b $stick', self.text[:start])
-        with tempfile.TemporaryDirectory() as temporary:
-            work = Path(temporary)
-            lsblk = work / 'lsblk'
-            lsblk.write_text('''#!/bin/sh
-case "$*" in
+    def run_script(self, body, work, **env):
+        """Source scripts/services-stick in bash with fakes from work first on PATH."""
+        return subprocess.run(
+            ['bash', '-c', f'source {shlex.quote(str(SCRIPT))}\n' + body],
+            env={**os.environ, 'PATH': f'{work}:{os.environ["PATH"]}', 'HOME': str(work),
+                 **env}, capture_output=True, text=True, timeout=5)
+
+    def fake(self, work, name, body):
+        path = work / name
+        path.write_text('#!/bin/sh\n' + body)
+        path.chmod(0o755)
+
+    def fake_lsblk(self, work):
+        self.fake(work, 'lsblk', '''case "$*" in
   '-o PATH,'*) exit 0 ;;  # display only
   *MOUNTPOINTS*) [ "${FAIL_MOUNTS:-0}" = 0 ] || exit 1
                 printf '%s\\n' "$MOUNTS" ;;
@@ -67,10 +67,14 @@ case "$*" in
   *) exit 1 ;;
 esac
 ''')
-            lsblk.chmod(0o755)
+
+    def test_disk_metadata_checks_refuse_unsafe_targets(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            self.fake_lsblk(work)
             for transport, removable, mounts, fail, allowed in (
                 ('usb', '1', '\n\n', '0', True),
-                ('usb', '0', '', '0', False),  # external homed drive
+                ('usb', '0', '', '0', False),  # the desktop's external NVMe drive
                 ('sata', '1', '', '0', False),
                 ('', '1', '', '0', False),
                 ('usb', '', '', '0', False),
@@ -80,15 +84,49 @@ esac
             ):
                 with self.subTest(transport=transport, removable=removable,
                                   mounts=mounts, fail=fail):
-                    result = subprocess.run(
-                        ['bash', '-c', 'set -euo pipefail\nstick=/dev/fake\n'
-                         + checks + '\necho write-approved'],
-                        env={**os.environ, 'PATH': f'{work}:{os.environ["PATH"]}',
-                             'TRAN': transport, 'RM': removable, 'MOUNTS': mounts,
-                             'FAIL_MOUNTS': fail},
-                        capture_output=True, text=True, timeout=5)
+                    result = self.run_script(
+                        'check_metadata /dev/fake\necho write-approved', work,
+                        TRAN=transport, RM=removable, MOUNTS=mounts, FAIL_MOUNTS=fail)
                     self.assertEqual(result.returncode == 0, allowed, result.stderr)
                     self.assertEqual('write-approved' in result.stdout, allowed)
+
+    def test_path_check_refuses_partitions_and_unnamed_disks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            for path in ('/dev/sdb', '/dev/disk/by-id/usb-stick-0:0-part1',
+                         '/dev/disk/by-id/usb-absent-0:0'):
+                with self.subTest(path=path):
+                    result = self.run_script(f'check_path {path}\necho ok', Path(temporary))
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertNotIn('ok', result.stdout)
+
+    def test_wrong_confirmation_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            work = Path(temporary)
+            (work / '.local/share/personal-os').mkdir(parents=True)
+            image = work / 'image.raw'
+            image.touch()
+            self.fake_lsblk(work)
+            self.fake(work, 'sudo', 'echo "$*" >> "$HOME/sudo.log"\n')
+            result = self.run_script(
+                'check_path() { :; }\nmake_credentials() { :; }\n'
+                f'main {image} /dev/disk/by-id/usb-stick-0:0 <<< "ERASE /dev/sdb"',
+                work, TRAN='usb', RM='1', MOUNTS='')
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('nothing written', result.stderr)
+            self.assertFalse((work / 'sudo.log').exists())
+            self.assertEqual(list((work / '.local/share/personal-os').iterdir()), [])
+
+    def test_cleanup_keeps_staging_while_the_esp_stays_mounted(self):
+        for umount_ok in (True, False):
+            with self.subTest(umount_ok=umount_ok), tempfile.TemporaryDirectory() as temporary:
+                work = Path(temporary)
+                staging = work / 'staging'
+                (staging / 'esp').mkdir(parents=True)
+                self.fake(work, 'mountpoint', 'exit 0\n')
+                self.fake(work, 'sudo', 'exit 0\n' if umount_ok else 'exit 1\n')
+                result = self.run_script(f'work={staging}\ncleanup', work)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(staging.exists(), not umount_ok)
 
     def test_credential_glob_is_expanded_by_privileged_shell(self):
         line = next(line for line in self.text.splitlines()

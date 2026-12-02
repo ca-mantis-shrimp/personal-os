@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Write the services image to a USB stick and stage tiny-server's first-boot credentials
+# on its ESP (docs/services-install.md, step 2). Run it on the desktop as the user whose
+# SSH key tiny-server should authorize. It asks for the console passphrase, an ERASE
+# confirmation and sudo; nothing is written to any disk before the confirmation.
+# Usage: scripts/services-stick <image.raw> /dev/disk/by-id/usb-<stick>
+set -euo pipefail
+
+die() { printf 'services-stick: %s\n' "$*" >&2; exit 1; }
+
+check_path() {  # a whole disk named by id, never a partition
+    [[ $1 == /dev/disk/by-id/* && $1 != *-part* && -b $1 ]] ||
+        die "$1 is not a whole-disk /dev/disk/by-id path"
+}
+
+check_metadata() {  # USB, removable and unmounted, or refuse
+    local mountpoints
+    [[ $(lsblk -dnro TRAN "$1") == usb ]] || die "$1 is not on USB"
+    [[ $(lsblk -dnro RM "$1") == 1 ]] || die "$1 is not removable"
+    mountpoints=$(lsblk -nr -o MOUNTPOINTS "$1") || die "cannot read mountpoints of $1"
+    [[ -z ${mountpoints//[[:space:]]/} ]] || die "$1 has mounted partitions: $mountpoints"
+}
+
+make_credentials() {  # account and console passphrase as null-key credentials in $1
+    python3 - "$HOME/.ssh/id_ed25519.pub" "$1/personal-os.account.json" <<'PY'
+import json, pathlib, sys
+identity = {"version": 1, "username": "dab", "uid": 1000, "gid": 1000,
+            "hostname": "tiny-server", "shell": "/usr/bin/bash",
+            "ssh_public_keys": [pathlib.Path(sys.argv[1]).read_text().strip()],
+            "passwordless_sudo": True}
+pathlib.Path(sys.argv[2]).write_text(json.dumps(identity))
+PY
+    local console name
+    read -rsp 'Console passphrase from 1Password: ' console; printf '\n'
+    [[ -n $console ]] || die "empty passphrase"
+    printf '%s\n' "$console" | openssl passwd -6 -stdin > "$1/personal-os.console-password.hash"
+    unset console
+    for name in personal-os.account.json personal-os.console-password.hash; do
+        systemd-creds encrypt --with-key=null --name="$name" "$1/$name" "$1/$name.cred"
+        rm -- "$1/$name"
+    done
+}
+
+cleanup() {  # never delete the staging directory while the stick's ESP is mounted in it
+    [[ -n ${work:-} && -d $work ]] || return 0
+    if mountpoint -q "$work/esp" && ! sudo umount "$work/esp"; then
+        printf 'services-stick: %s is still mounted; unmount it, then rm -r -- %s\n' \
+            "$work/esp" "$work" >&2
+        return 0
+    fi
+    rm -r -- "$work"
+}
+
+main() {
+    (( $# == 2 )) || die "usage: scripts/services-stick <image.raw> /dev/disk/by-id/usb-<stick>"
+    local raw=$1 stick=$2 confirm
+    [[ -f $raw ]] || die "no image at $raw"
+    check_path "$stick"
+    lsblk -o PATH,SIZE,MODEL,SERIAL,TRAN,RM,FSTYPE,MOUNTPOINTS "$stick"
+    check_metadata "$stick"
+    set +x
+    umask 077
+    ulimit -c 0
+    work=$(mktemp -d "$HOME/.local/share/personal-os/services-install.XXXXXXXX")
+    trap cleanup EXIT
+    make_credentials "$work"
+    read -rp "Type ERASE $stick to destroy this stick: " confirm
+    [[ $confirm == "ERASE $stick" ]] || die "not confirmed; nothing written"
+    sudo dd if="$raw" of="$stick" bs=4M conv=fsync status=progress
+    sudo blockdev --rereadpt "$stick"
+    sudo udevadm settle
+    mkdir "$work/esp"
+    sudo mount "${stick}-part1" "$work/esp"
+    sudo install -d "$work/esp/loader/credentials"
+    sudo install -m600 "$work/"*.cred "$work/esp/loader/credentials/"
+    sudo umount "$work/esp"
+    printf 'Stick written with credentials. Next: step 3, first boot on the N150.\n'
+}
+
+if [[ ${BASH_SOURCE[0]} == "$0" ]]; then main "$@"; fi
