@@ -12,7 +12,8 @@ an env-file dependency. All persistent daemon writes go to
 Updates replace only `/usr`; no package `/etc` file is needed on installed nodes.
 Both existing gates apply: real `/srv/storage` mount and configuration-ready.
 The gated pre-start runs our explicit tmpfiles file as root, creating directories
-only on the mounted mirror. `media` is dab:dab 0755; Jellyfin sees it read-only.
+only on the mounted mirror. `media` starts as dab:dab 0755; existing ownership and
+permissions are preserved. Jellyfin sees it read-only.
 Network binding has no CLI flag: tmpfiles copies `/usr/share/personal-os/jellyfin-network.xml`
 to the mirror's config directory **only if absent**; edits survive restarts/updates.
 It binds 127.0.0.1:8096, disables UDP 7359 discovery and UPnP. DLNA is a separate
@@ -21,6 +22,13 @@ OS rollback does not roll back Jellyfin's database; backup/restore is not proven
 ## Installed target (deliberate operator operation)
 After the approved image update/reboot ([update mechanics](install-dev-pod.md#updating)):
 ```sh
+set -eu
+# Updates may not trigger systemd-sysusers.service; repair missing user/membership.
+if ! id jellyfin || ! id -nG jellyfin | tr ' ' '\n' | grep -qx render; then
+    sudo systemd-sysusers
+fi
+id jellyfin   # must exist and include render before starting
+id -nG jellyfin | tr ' ' '\n' | grep -qx render
 sudo systemctl preset jellyfin.service   # once after update; fresh installs already enable it
 sudo systemctl start jellyfin.service
 sudo systemctl is-active jellyfin.service
@@ -29,18 +37,27 @@ sudo systemctl is-active jellyfin.service
 **Readiness remains unresolved:** this change does not grant
 `/run/personal-os/configuration-ready`. Without deliberate configuration acceptance,
 start is skipped; stop here. Do not fabricate the marker or waive production gates.
-Once accepted and active, follow [tailnet prerequisites](services-tailnet.md), inspect
-`tailscale serve --help` and existing mappings, then:
+Once accepted and active, **before adding any Serve mapping**, run this from the
+desktop and keep the tunnel open:
+
+```sh
+ssh -L 8096:127.0.0.1:8096 dab@tiny-server
+```
+
+Browse `http://127.0.0.1:8096` on the desktop and complete the wizard:
+**Darrion creates the admin account**. The first-run wizard accepts anonymous
+requests, so do not expose it to the tailnet before the admin exists. Add
+`/srv/storage/media` as the library; leave artwork/NFO writes alongside media
+disabled. Then close the tunnel. Follow [tailnet prerequisites](services-tailnet.md),
+inspect `tailscale serve --help` and existing mappings, then on tiny-server:
 
 ```sh
 sudo tailscale serve --bg --https=8443 http://127.0.0.1:8096
 sudo tailscale serve status
 ```
 Allow intended tailnet users/devices TCP 8443 only; no Funnel or LAN port opening.
-Immediately visit `https://<machine>.<tailnet>.ts.net:8443/` from the tailnet and
-complete the wizard: **Darrion creates the admin account**. Until then, restrict
-8443 to Darrion's device. Add `/srv/storage/media` as the library; leave artwork/NFO
-writes alongside media disabled. Copy owned-disc rips over SSH as dab, with files
+Visit `https://<machine>.<tailnet>.ts.net:8443/` from the tailnet and sign in to
+the existing admin account. Copy owned-disc rips over SSH as dab, with files
 0644 and subdirectories 0755 (no separate upload service). Don't change networking.
 Undo only this mapping: `sudo tailscale serve --https=8443 off`, never `serve reset`.
 
@@ -62,7 +79,7 @@ guest 'sudo -n sh -se' <<'SH'
 set -eu
 test ! -e /run/personal-os/configuration-ready
 systemctl start jellyfin.service
-! systemctl is-active --quiet jellyfin.service
+if systemctl is-active --quiet jellyfin.service; then exit 1; fi
 test "$(systemctl show -p ConditionResult --value jellyfin.service)" = no
 install -d /run/systemd/system/jellyfin.service.d
 printf '[Unit]\nConditionPathExists=\n' > /run/systemd/system/jellyfin.service.d/90-synthetic.conf
@@ -87,11 +104,13 @@ pid=$(systemctl show -p MainPID --value jellyfin.service)
 test "$(ps -o user= -p "$pid" | xargs)" = jellyfin
 curl --fail http://127.0.0.1:8096/System/Info/Public
 test "$(ss -H -ltn 'sport = :8096' | awk '{print $4}')" = 127.0.0.1:8096
-! ss -H -lun 'sport = :7359 or sport = :1900' | grep .
+if ss -H -lun 'sport = :7359 or sport = :1900' | grep .; then exit 1; fi
 find /srv/storage/jellyfin -maxdepth 2 -printf '%u %m %p\n'
-nsenter -t "$pid" -m -- setpriv --reuid=jellyfin --regid=jellyfin --init-groups sh -ec 'touch /srv/storage/jellyfin/cache/rehearsal; test ! -w /srv/storage/media; test ! -w /var/lib/jellyfin'
+# Check the service's mount, not dab-owned media's ordinary DAC permissions.
+nsenter -t "$pid" -m -- findmnt -rn --mountpoint /srv/storage/media -o VFS-OPTIONS | tr ',' '\n' | grep -qx ro
+nsenter -t "$pid" -m -- setpriv --reuid=jellyfin --regid=jellyfin --init-groups sh -ec 'touch /srv/storage/jellyfin/cache/rehearsal; test ! -w /var/lib/jellyfin'
 systemctl stop srv-storage.mount
-! systemctl is-active --quiet jellyfin.service
+if systemctl is-active --quiet jellyfin.service; then exit 1; fi
 SH
 ```
 Preserve failures; storage step **7** powers off and verifies owned cleanup, removing
