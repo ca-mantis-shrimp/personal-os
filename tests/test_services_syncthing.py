@@ -27,7 +27,7 @@ class SyncthingConfigTests(unittest.TestCase):
         gate = SYSTEM / "syncthing@.service.d/10-configuration-gate.conf"
         self.assertTrue(stat.S_ISREG(gate.lstat().st_mode))
         self.assertEqual(gate.read_text(),
-                         "[Unit]\nConditionPathExists=/run/personal-os/configuration-ready\n")
+                         "[Unit]\nConditionPathExists=/etc/personal-os/configured/%N\n")
 
     def test_reuses_system_storage_gate_and_account_ordering(self):
         link = SYSTEM / "syncthing@.service.d/20-storage-gate.conf"
@@ -70,7 +70,7 @@ class SyncthingConfigTests(unittest.TestCase):
         # Identity, API keys and folder/discovery settings are target operations.
         text = DROPIN.read_text().lower()
         for token in ("apikey", "deviceid", "stignore", "discovery", "relay",
-                      "configuration-ready", "setcredential"):
+                      "personal-os/configured", "setcredential"):
             self.assertNotIn(token, text)
         self.assertFalse((SHARED / "usr/share/personal-os/syncthing.xml").exists())
 

@@ -137,8 +137,9 @@ five-minute persistent timer. Both services require the storage mount and the
 existing configuration gate; credentials are sealed explicitly at install with
 `LoadCredentialEncrypted=`. See [the calendar host rehearsal](docs/services-sync.md)
 for synthetic round-trip/conflict/timer and absent-mount checks, including the
-unverified CLI seed-syntax finding. Production enabling waits for the Plan-to-Habit
-rename and manual acceptance; no personal data or secret ships in the image.
+unverified CLI seed-syntax finding. Production enabling waits for a ClearHead release
+fixing `one-off-dup`, a pin update and manual acceptance; no personal data or secret
+ships in the image.
 
 Services also installs native `syncthing@dab.service`, disabled and protected by
 both the configuration and storage gates. Identity/config/index live together at
@@ -156,11 +157,34 @@ explicit Tailscale Serve on HTTPS 8443 supplies tailnet access. See the short
 [Jellyfin runbook](docs/services-jellyfin.md) for first-run setup, disposable VM
 checks and the separate N150 QSV hardware check. These checks have not run here.
 
-Automatic service configuration is not implemented. Other workloads/shpool remain
-disabled and service-specific drop-ins require
-`/run/personal-os/configuration-ready`. Do not manufacture that marker. Applying
-optional dotfiles does not imply service readiness. Earlier temporary Radicale
-container passes do not prove this native image integration.
+**Do not accept `neovim-server` yet:** private-listener readiness is not implemented.
+The pinned dotfiles unit exposes unauthenticated nvim RPC on `0.0.0.0:6666`
+(remote code execution). Do not create `/etc/personal-os/configured/neovim-server`;
+fix and verify private-listener isolation before accepting this workload. The
+generic acceptance mechanism below does not establish that isolation.
+
+Service configuration and acceptance are explicit target operations. Every
+configuration gate checks `/etc/personal-os/configured/%N`; after configuring and
+reviewing a workload, the operator runs, for example:
+
+```sh
+sudo install -D -m644 /dev/null /etc/personal-os/configured/syncthing@dab
+```
+
+[`systemd.unit(5)`](https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#Specifiers)
+defines `%N` as the full unit name **without the type suffix**, with the instance
+retained. It expands in `ConditionPathExists=` for system and user units:
+`syncthing@dab.service` uses `syncthing@dab`, not `syncthing@` or a `.service` file.
+Acceptance is per basename: `vdirsyncer.service` and `.timer` share `vdirsyncer`;
+same-named system/user units also share acceptance. Use the documented system
+units, not their old user variants. See the individual runbooks for prerequisites
+and exact acceptance commands. No image, preset, enrollment or dotfiles operation
+creates these files. Root-owned acceptance persists on the encrypted root across
+reboots and `/usr` updates; it does not enable units or prove application health.
+To revoke it, stop the workload (and its timer) and remove its file: conditions
+are checked at start, so removal alone does not stop a running service. Storage
+gates remain independent. Other workloads/shpool remain disabled. Earlier temporary
+Radicale container passes do not prove this native image integration.
 
 **Dev pod:** root SSH is public-key-only, with no operator account, sudo policy,
 subid/linger enrollment or configuration gates. Use stock systemd's runtime

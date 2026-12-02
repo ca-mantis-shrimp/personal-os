@@ -84,7 +84,7 @@ awk '$4 != "127.0.0.1:8384" {exit 1} END {if (NR != 1) exit 1}' /run/syncthing-t
 systemctl show syncthing@dab.service -p User -p ExecStart -p ProtectSystem -p ProtectHome -p ReadWritePaths -p NoNewPrivileges
 # Config, identity and database must all resolve under /srv/storage/syncthing.
 sudo -u dab syncthing paths --home=/srv/storage/syncthing
-test ! -e /run/personal-os/configuration-ready
+test ! -e /etc/personal-os/configured/syncthing@dab
 SH
 }
 

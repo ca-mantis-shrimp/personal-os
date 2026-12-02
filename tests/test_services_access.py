@@ -109,7 +109,7 @@ class ServicesAccessTests(unittest.TestCase):
                 self.assertEqual(backend.calls, [])
                 self.assertEqual(keys.read_text(), edited_key)
                 self.assertIn("operator-edited", (root / "etc/shadow").read_text())
-                self.assertFalse((root / "run/personal-os/configuration-ready").exists())
+                self.assertFalse((root / "etc/personal-os/configured").exists())
 
     def test_factory_ssh_is_key_only_and_disallows_root(self):
         policy = SHARED / "usr/share/factory/etc/ssh/sshd_config.d/00-mini-server.conf"

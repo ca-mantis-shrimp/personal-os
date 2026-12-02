@@ -84,7 +84,7 @@ class SyncConfigTests(unittest.TestCase):
         gate = SYSTEM / "vdirsyncer.service.d/10-configuration-gate.conf"
         self.assertTrue(stat.S_ISREG(gate.lstat().st_mode))
         self.assertEqual(gate.read_text(),
-                         "[Unit]\nConditionPathExists=/run/personal-os/configuration-ready\n")
+                         "[Unit]\nConditionPathExists=/etc/personal-os/configured/%N\n")
 
     def test_system_units_reuse_both_gates_and_do_not_grant_readiness(self):
         for name in ("radicale", "vdirsyncer"):
@@ -94,7 +94,7 @@ class SyncConfigTests(unittest.TestCase):
             gate = SYSTEM / f"{name}.service.d/10-configuration-gate.conf"
             if gate.is_symlink():
                 gate = SHARED / os.readlink(gate).lstrip("/")
-            self.assertIn("ConditionPathExists=/run/personal-os/configuration-ready", gate.read_text())
+            self.assertIn("ConditionPathExists=/etc/personal-os/configured/%N", gate.read_text())
         service = config(SYSTEM / "vdirsyncer.service")
         self.assertEqual(service["Service"]["User"], "dab")
         self.assertEqual(service["Service"]["Type"], "oneshot")
@@ -107,7 +107,7 @@ class SyncConfigTests(unittest.TestCase):
         self.assertNotIn("SuccessExitStatus", service["Service"])
         self.assertTrue(CYCLE.stat().st_mode & stat.S_IXUSR)
         self.assertNotIn("discover", CYCLE.read_text())
-        self.assertNotIn("configuration-ready", CYCLE.read_text())
+        self.assertNotIn("personal-os/configured", CYCLE.read_text())
 
     def test_timer_is_five_minute_persistent_but_disabled(self):
         timer = config(SYSTEM / "vdirsyncer.timer")

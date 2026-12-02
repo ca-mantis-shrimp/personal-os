@@ -10,7 +10,7 @@ Our `/usr` drop-in supplies explicit paths, web/ffmpeg options and HOME, without
 an env-file dependency. All persistent daemon writes go to
 `/srv/storage/jellyfin/{data,cache,config,log}`; private temporary files are volatile.
 Updates replace only `/usr`; no package `/etc` file is needed on installed nodes.
-Both existing gates apply: real `/srv/storage` mount and configuration-ready.
+Both gates apply: real `/srv/storage` mount and `/etc/personal-os/configured/jellyfin`.
 The gated pre-start runs our explicit tmpfiles file as root, creating directories
 only on the mounted mirror. `media` starts as dab:dab 0755; existing ownership and
 permissions are preserved. Jellyfin sees it read-only.
@@ -20,7 +20,10 @@ It binds 127.0.0.1:8096, disables UDP 7359 discovery and UPnP. DLNA is a separat
 plugin since 10.9: none is installed; do not add it or widen bind/discovery settings.
 OS rollback does not roll back Jellyfin's database; backup/restore is not proven.
 ## Installed target (deliberate operator operation)
-After the approved image update/reboot ([update mechanics](install-dev-pod.md#updating)):
+After the approved image update/reboot ([update mechanics](install-dev-pod.md#updating)),
+review the loopback-only seed, mirror paths and media permissions described above.
+Then deliberately accept this configuration on the target (permits the local wizard,
+not tailnet exposure):
 ```sh
 set -eu
 # Updates may not trigger systemd-sysusers.service; repair missing user/membership.
@@ -30,15 +33,16 @@ fi
 id jellyfin   # must exist and include render before starting
 id -nG jellyfin | tr ' ' '\n' | grep -qx render
 sudo systemctl preset jellyfin.service   # once after update; fresh installs already enable it
+sudo install -D -m644 /dev/null /etc/personal-os/configured/jellyfin
 sudo systemctl start jellyfin.service
 sudo systemctl is-active jellyfin.service
 ```
 
-**Readiness remains unresolved:** this change does not grant
-`/run/personal-os/configuration-ready`. Without deliberate configuration acceptance,
-start is skipped; stop here. Do not fabricate the marker or waive production gates.
-Once accepted and active, **before adding any Serve mapping**, run this from the
-desktop and keep the tunnel open:
+Without deliberate acceptance, start is skipped. The root-owned file persists
+across reboot/image updates; nothing in the image creates it. `%N` omits `.service`;
+see [acceptance/revocation semantics](../README.md#access-and-services). Do not waive
+production gates. Once accepted and active, **before adding any Serve mapping**,
+run this from the desktop and keep the tunnel open:
 
 ```sh
 ssh -L 8096:127.0.0.1:8096 dab@tiny-server
@@ -77,7 +81,7 @@ Before storage creation:
 ```bash
 guest 'sudo -n sh -se' <<'SH'
 set -eu
-test ! -e /run/personal-os/configuration-ready
+test ! -e /etc/personal-os/configured/jellyfin
 systemctl start jellyfin.service
 if systemctl is-active --quiet jellyfin.service; then exit 1; fi
 test "$(systemctl show -p ConditionResult --value jellyfin.service)" = no
@@ -90,7 +94,7 @@ SH
 ```
 
 Now storage steps **3–4** create the synthetic mirror and reboot (waiver vanishes).
-Restore the waiver with this **VM-only** command; never make a global ready marker:
+Restore the waiver with this **VM-only** command; no persistent acceptance file:
 ```bash
 guest 'sudo -n sh -ec '\''mkdir -p /run/systemd/system/jellyfin.service.d; printf "[Unit]\\nConditionPathExists=\\n" > /run/systemd/system/jellyfin.service.d/90-synthetic.conf; systemctl daemon-reload; systemctl start jellyfin.service'\'''
 ```

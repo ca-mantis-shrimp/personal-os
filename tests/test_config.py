@@ -191,9 +191,9 @@ class ServerConfigTests(unittest.TestCase):
                      "user/vdirsyncer.service", "user/vdirsyncer.timer", "user/syncthing.service",
                      "system/radicale.service", "system/syncthing@.service"):
             dropin = overlay / (unit + ".d/10-configuration-gate.conf")
-            self.assertIn("ConditionPathExists=/run/personal-os/configuration-ready", dropin.read_text())
+            self.assertIn("ConditionPathExists=/etc/personal-os/configured/%N", dropin.read_text())
         helper = ROOT / "mkosi.profiles/mini-server/mkosi.extra/usr/libexec/personal-os-account"
-        self.assertNotIn("configuration-ready", helper.read_text())
+        self.assertNotIn("personal-os/configured", helper.read_text())
 
     def test_dotfiles_are_not_a_default_build_dependency(self):
         self.assertEqual(self.main["FinalizeScripts"], [str(ROOT / "mkosi.finalize")])

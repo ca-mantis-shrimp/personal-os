@@ -47,11 +47,16 @@ metadata 1.2, name `personal-storage` and wildcard `--homehost=any`.
   `BindsTo=srv-storage.mount` and `AssertPathIsMountPoint=/srv/storage`: start
   waits for the real mount, fails without it, and the service stops if the mount
   disappears. It is **additional to**, not a replacement for, the existing
-  configuration gates. User-manager units cannot require system-manager mounts;
+  per-workload configuration gates (`/etc/personal-os/configured/%N`). After
+  configuring a real workload, accept it explicitly on the target with
+  `sudo install -D -m644 /dev/null /etc/personal-os/configured/<name>`; `%N` is
+  the unit name without type suffix, retaining any instance (`syncthing@dab`).
+  Storage alone never grants acceptance; see each workload's runbook.
+  User-manager units cannot require system-manager mounts;
   future user/rootless workload integration must address that explicitly.
 - `personal-os-storage-check.service` is a manual, non-enabled stub touching a
-  marker **inside** that mount. No real workload, backup or configuration-ready
-  marker is enabled. Access/signing inputs remain as in
+  marker **inside** that mount. It needs no configuration acceptance file and
+  grants none. No real workload or backup is enabled. Access/signing inputs remain as in
   [services-access.md](services-access.md). This proves neither installation
   readiness, backups, surprise-unplug recovery nor TPM-loss recovery.
 
@@ -171,7 +176,7 @@ grep -qx synthetic-storage-rehearsal /srv/storage/media/rehearsal.txt
 systemctl start personal-os-storage-check.service
 systemctl is-active personal-os-storage-check.service
 test -f /srv/storage/.personal-os-storage-check
-test ! -e /run/personal-os/configuration-ready
+test ! -d /etc/personal-os/configured
 mdadm --detail "$source"
 findmnt --mountpoint /srv/storage
 SH
@@ -266,7 +271,7 @@ if systemctl is-active --quiet personal-os-storage-check.service; then
 fi
 test ! -e /srv/storage/.personal-os-storage-check
 test ! -e /srv/storage/media/rehearsal.txt
-test ! -e /run/personal-os/configuration-ready
+test ! -d /etc/personal-os/configured
 printf "Absent storage: boot/access succeeded; mount and stub refused\n"
 SH
 ```

@@ -10,13 +10,18 @@ only `/srv/storage/clearhead` and `/srv/storage/syncthing` are writable persiste
 owned by dab, with the Syncthing home mode 0700.
 If `/srv/storage/syncthing` or `/srv/storage/clearhead` is missing when the mirror
 mounts, the unit fails closed with `226/NAMESPACE`, so create both first.
-Generate a fresh identity as dab; inspect config and deliberately set pairing,
-folders, discovery/relays and `.stignore` through an SSH tunnel, e.g.
-`ssh -N -L 127.0.0.1:8384:127.0.0.1:8384 dab@SERVICES_HOST`.
+Generate a fresh identity as dab; inspect on-disk config and set discovery/relay
+policy before accepting below. After starting locally, set pairing, folders and
+`.stignore` through `ssh -N -L 127.0.0.1:8384:127.0.0.1:8384 dab@SERVICES_HOST`.
 The ClearHead folder is `/srv/storage/clearhead`, also its `data_dir` and
 vdirsyncer's workspace. Never sync Syncthing's home or copy a real device identity.
-No production readiness mechanism exists: never create
-`/run/personal-os/configuration-ready` or enable the user unit.
+After preparing both directories, identity and local network policy, deliberately
+accept this system instance for local setup on the target:
+`sudo install -D -m644 /dev/null /etc/personal-os/configured/syncthing@dab`.
+Then `sudo systemctl enable --now syncthing@dab.service` is an explicit choice.
+The file persists across reboot/image updates; it is never image-created.
+`%N` retains `@dab` but omits `.service` (see [acceptance semantics](../README.md#access-and-services)).
+Do not accept or enable the old user unit (`syncthing` has a different marker).
 Real-device pairing, phone/tailnet exposure, merge policy and Radicale are out of
 scope. OS rollback does not restore mutable state; sync is not backup.
 
@@ -36,7 +41,7 @@ host-only checks, not a sandbox build/boot claim.
 guest 'sudo -n sh -se' <<'SH'
 set -eu
 systemctl is-active srv-storage.mount
-test ! -e /run/personal-os/configuration-ready
+test ! -e /etc/personal-os/configured/syncthing@dab
 ! systemctl is-enabled --quiet syncthing@dab.service
 systemctl cat --no-pager syncthing@dab.service
 syncthing --version
@@ -59,7 +64,7 @@ SH
 The [helper](../tests/services_syncthing_rehearsal.sh) retains the test-only XML/REST
 setup: fresh identities, no default folder/discovery/relays/NAT, loopback listeners,
 and a peer under `/run`. It waives **only this unit's** configuration condition
-in a runtime drop-in after preparing synthetic input; no readiness marker.
+in a runtime drop-in after preparing synthetic input; no persistent acceptance file.
 Review before sourcing; use only this disposable VM, never real state.
 
 ```bash
@@ -110,7 +115,7 @@ guest 'sudo -n systemctl reboot'
 guest 'sudo -n sh -se' <<'SH'
 set -eu
 systemctl is-active sshd.service
-test ! -e /run/personal-os/configuration-ready
+test ! -e /etc/personal-os/configured/syncthing@dab
 ! mountpoint -q /srv/storage
 # Reboot removed the runtime drop-in; restore only this test condition waiver.
 install -d /run/systemd/system/syncthing@dab.service.d

@@ -103,9 +103,14 @@ entry points now refuse execution; originals are preserved privately under
   Dev root access uses stock systemd runtime public-key provisioning.
 - Optional configuration is an explicit target operation: record its revision,
   preserve edits and keep dependent services stopped on incomplete/failed apply.
-  No boot-time apply/reset or custom lifecycle controller remains. Services still
-  require `/run/personal-os/configuration-ready`; no implementation grants it.
-  Do not manufacture readiness. OS rollback does not restore home/app state.
+  No boot-time apply/reset or custom lifecycle controller remains. After configuring
+  a workload, the operator deliberately accepts it on the target:
+  `sudo install -D -m644 /dev/null /etc/personal-os/configured/<name>`. Gates use `%N`
+  (unit name without type suffix, including instance: `syncthing@dab`); vdirsyncer's
+  service/timer share acceptance. Files persist across reboot/image updates; nothing
+  in the image creates them, and dotfiles/enrollment never imply acceptance. Removing
+  a file blocks future starts, not running units: stop the service/timer too.
+  OS rollback does not restore home/app state.
 - `dotfiles/.clearhead/` is historical, not another active workspace. ClearHead
   release work belongs in `~/Products/platform`; read its AGENTS before work
   there. This task does not authorize source/branch changes or replacing the
