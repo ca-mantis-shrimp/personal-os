@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Rehearse an A/B update in a VM before it reaches hardware: boot the old image, dirty the empty B slot
+# (a reused USB stick or disk is not zeroed), stage the new version with systemd-sysupdate, reboot, and
+# check that the new version boots. Run on the desktop (KVM, swtpm, OVMF) from the repo.
+# Usage: scripts/vm-update-test <old-version> <new-version> [output-dir]   (default mkosi.output/arch)
+# Exits 0 when the new version booted. Log: /var/tmp/pos-vmupdate-<new>/serial.log
+set -euo pipefail
+old=$1 new=$2 out=$(realpath "${3:-mkosi.output/arch}")
+repo=$(realpath "$(dirname "$0")/..")
+work=/var/tmp/pos-vmupdate-$new
+rm -rf "$work"; mkdir -p "$work/upd/definitions" "$work/tpm"; cd "$work"
+
+cp --sparse=always "$out/PersonalOS_${old}_x86-64.raw" disk.raw
+truncate -s 58G disk.raw
+cp "$out"/PersonalOS_"$new"_x86-64.efi "$out"/PersonalOS_"$new"_x86-64.usr-*.raw upd/
+cp "$repo"/mkosi.sysupdate/*.transfer upd/definitions/
+[ "$(ls upd | wc -l)" = 5 ] || { echo "expected 4 files and definitions in upd/: $(ls upd)" >&2; exit 1; }
+mkfs.ext4 -q -L posupdate -d upd upd.img "$(( $(du -sm upd | cut -f1) + 256 ))M"
+
+cat > probe.sh <<EOF
+exec >/dev/ttyS0 2>&1
+. /etc/os-release
+echo "VMTEST booted \$IMAGE_VERSION"
+[ "\$IMAGE_VERSION" = "$new" ] && { echo "VMTEST PASS"; systemctl poweroff; exit 0; }
+for p in \$(lsblk -nrpo NAME,PARTLABEL | awk '\$2=="_empty" {print \$1}'); do
+  head -c 1M /dev/zero | tr '\\0' U | dd of=\$p bs=16K conv=fsync status=none 2>/dev/null || true
+done
+mkdir -p /run/upd && mount -o ro LABEL=posupdate /run/upd
+/usr/lib/systemd/systemd-sysupdate --definitions=/run/upd/definitions --transfer-source=/run/upd update
+echo "VMTEST staged rc=\$?"
+systemctl reboot
+EOF
+
+cp /usr/share/edk2/x64/OVMF_VARS.4m.fd vars.fd
+swtpm socket --tpm2 --tpmstate dir="$work/tpm" --ctrl type=unixio,path="$work/swtpm.sock" --flags startup-clear --daemon --pid file="$work/swtpm.pid"
+trap 'pkill -F "$work/swtpm.pid" 2>/dev/null || true' EXIT
+extra='console=ttyS0 rd.systemd.mask=systemd-cryptenroll-firstboot.service systemd.mask=systemd-cryptenroll-firstboot.service systemd.firstboot=no systemd.mask=srv-storage.mount systemd.run="/bin/sh /sys/firmware/qemu_fw_cfg/by_name/opt/probe.sh/raw" systemd.run_failure_action=poweroff'
+TMPDIR=$work timeout 900 qemu-system-x86_64 -enable-kvm -machine q35 -cpu host -m 4G -smp 2 -nographic -monitor none \
+  -drive if=pflash,format=raw,readonly=on,file=/usr/share/edk2/x64/OVMF_CODE.4m.fd -drive if=pflash,format=raw,file=vars.fd \
+  -chardev socket,id=chrtpm,path="$work/swtpm.sock" -tpmdev emulator,id=tpm0,chardev=chrtpm -device tpm-tis,tpmdev=tpm0 \
+  -device qemu-xhci -drive file=disk.raw,format=raw,if=none,id=d0 -device usb-storage,drive=d0 \
+  -drive file=upd.img,format=raw,if=virtio,readonly=on \
+  -fw_cfg name=opt/probe.sh,file="$work/probe.sh" \
+  -smbios "type=11,value=io.systemd.stub.kernel-cmdline-extra=$extra" \
+  -serial file:serial.log </dev/null >/dev/null 2>&1 || true
+grep -a 'VMTEST' serial.log || true
+grep -aq 'VMTEST PASS' serial.log && { echo "PASS: $old -> $new booted"; rm -f disk.raw upd.img; exit 0; }
+echo "FAIL: see $work/serial.log" >&2
+sed 's/\x1b\[[0-9;:]*[a-zA-Z]//g' serial.log | grep -aE 'Timed out|Failed|emergency' | tail -8 >&2
+exit 1
