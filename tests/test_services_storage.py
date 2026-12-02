@@ -84,7 +84,7 @@ class StorageConfigTests(unittest.TestCase):
                          "/usr/bin/touch /srv/storage/.personal-os-storage-check")
         self.assertNotIn("Install", stub)
         self.assertNotEqual(preset_for("personal-os-storage-check.service"), "enable")
-        self.assertNotIn("configuration-ready", guard_path.read_text())
+        self.assertNotIn("personal-os/configured", guard_path.read_text())
         for name in ("radicale.service", "syncthing@.service"):
             self.assertIn("ConditionPathExists=/etc/personal-os/configured/%N",
                           (SYSTEM / f"{name}.d/10-configuration-gate.conf").read_text())

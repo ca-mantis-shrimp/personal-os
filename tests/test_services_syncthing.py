@@ -70,7 +70,7 @@ class SyncthingConfigTests(unittest.TestCase):
         # Identity, API keys and folder/discovery settings are target operations.
         text = DROPIN.read_text().lower()
         for token in ("apikey", "deviceid", "stignore", "discovery", "relay",
-                      "configuration-ready", "setcredential"):
+                      "personal-os/configured", "setcredential"):
             self.assertNotIn(token, text)
         self.assertFalse((SHARED / "usr/share/personal-os/syncthing.xml").exists())
 

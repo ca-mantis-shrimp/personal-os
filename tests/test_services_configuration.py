@@ -41,15 +41,38 @@ class ConfigurationGateTests(unittest.TestCase):
                                   if line.startswith("ConditionPathExists=")]
                     self.assertEqual(conditions, [CONDITION])
 
-    def test_image_contains_no_acceptance_files_or_automatic_grant(self):
-        for tree in (ROOT / "mkosi.extra", *GATES):
-            for path in tree.rglob("*"):
-                self.assertNotIn("etc/personal-os/configured", str(path.relative_to(tree)))
-                if path.is_file() and not path.is_symlink():
-                    text = path.read_bytes()
-                    self.assertNotIn(b"/run/personal-os/configuration-ready", text)
-                    if PREFIX.encode() in text:
-                        self.assertEqual(path.name, "10-configuration-gate.conf")
+    def test_repository_contains_no_acceptance_files_or_automatic_grant(self):
+        # Scan tracked source, including every profile and build hook, without
+        # traversing build artifacts or Git internals. Docs/tests may describe
+        # explicit acceptance; executable image sources may only check the gate.
+        paths = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode().split("\0")
+        for name in filter(None, paths):
+            relative = Path(name)
+            if relative.parts[0] in {".clearhead", "reference", "mkosi.output"}:
+                continue
+            with self.subTest(path=name):
+                self.assertNotIn("etc/personal-os/configured", name)
+                path = ROOT / relative
+                if (not path.is_file() or path.is_symlink()
+                        or relative.parts[0] == "tests" or path.suffix == ".md"):
+                    continue
+                text = path.read_bytes()
+                self.assertNotIn(b"/run/personal-os/configuration-ready", text)
+                if path.name == "10-configuration-gate.conf":
+                    text = text.replace(CONDITION.encode(), b"")
+                self.assertNotIn(b"personal-os/configured", text)
+
+    def test_neovim_acceptance_warning_preserves_private_listener_blocker(self):
+        for name, text in (
+                ("gate", gate_text(SHARED, "user/neovim-server.service")),
+                ("README", (ROOT / "README.md").read_text())):
+            with self.subTest(source=name):
+                normalized = " ".join(text.replace("`", "").replace("#", "").split())
+                for warning in ("Do not accept neovim-server",
+                                "private-listener readiness is not implemented",
+                                "unauthenticated nvim RPC", "0.0.0.0:6666",
+                                "remote code execution"):
+                    self.assertIn(warning, normalized)
 
     @unittest.skipUnless(shutil.which("systemd-analyze"), "systemd-analyze unavailable")
     def test_systemd_expands_conditions_for_instances_and_user_units(self):

@@ -157,6 +157,12 @@ explicit Tailscale Serve on HTTPS 8443 supplies tailnet access. See the short
 [Jellyfin runbook](docs/services-jellyfin.md) for first-run setup, disposable VM
 checks and the separate N150 QSV hardware check. These checks have not run here.
 
+**Do not accept `neovim-server` yet:** private-listener readiness is not implemented.
+The pinned dotfiles unit exposes unauthenticated nvim RPC on `0.0.0.0:6666`
+(remote code execution). Do not create `/etc/personal-os/configured/neovim-server`;
+fix and verify private-listener isolation before accepting this workload. The
+generic acceptance mechanism below does not establish that isolation.
+
 Service configuration and acceptance are explicit target operations. Every
 configuration gate checks `/etc/personal-os/configured/%N`; after configuring and
 reviewing a workload, the operator runs, for example:

@@ -107,7 +107,7 @@ class SyncConfigTests(unittest.TestCase):
         self.assertNotIn("SuccessExitStatus", service["Service"])
         self.assertTrue(CYCLE.stat().st_mode & stat.S_IXUSR)
         self.assertNotIn("discover", CYCLE.read_text())
-        self.assertNotIn("configuration-ready", CYCLE.read_text())
+        self.assertNotIn("personal-os/configured", CYCLE.read_text())
 
     def test_timer_is_five_minute_persistent_but_disabled(self):
         timer = config(SYSTEM / "vdirsyncer.timer")
