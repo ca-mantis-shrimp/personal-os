@@ -53,8 +53,12 @@ Do not enroll a real tailnet identity in the disposable VM rehearsal.
 | Service | Tailnet HTTPS | Local backend / administration |
 | --- | --- | --- |
 | Radicale | 443 | `http://127.0.0.1:5232` |
-| Jellyfin (future `=services-jellyfin`) | Own distinct HTTPS port, decided when added | Loopback only; no mapping yet |
+| [Jellyfin](services-jellyfin.md) | 8443 | `http://127.0.0.1:8096` |
 | Syncthing GUI/REST | None | `127.0.0.1:8384`, [SSH tunnel only](services-syncthing.md) |
+
+Jellyfin: `sudo tailscale serve --bg --https=8443 http://127.0.0.1:8096` after its
+configuration/storage gates pass. Undo only that mapping with
+`sudo tailscale serve --https=8443 off`; never reset other services' mappings.
 
 Syncthing rejects non-localhost Host headers unless its host check is relaxed;
 do not relax it here. Add later hubs through Serve with loopback-only backends.

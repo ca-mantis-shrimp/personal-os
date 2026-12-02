@@ -1,0 +1,3 @@
+# Fresh installs enable the service; existing installs must preset it explicitly.
+# Enabled is not ready: configuration and storage gates still apply.
+enable jellyfin.service

@@ -148,7 +148,15 @@ remain explicit target operations. See [the Syncthing host rehearsal](docs/servi
 for synthetic peer transfer, mount-loss and absent-storage checks; no real devices
 are paired and a host VM pass is still required.
 
-Automatic service configuration is not implemented. Workloads/shpool remain
+Arch services also adds native Jellyfin, preset-enabled but protected by the same
+configuration and storage gates. State/cache/config/logs live on the mirror under
+`/srv/storage/jellyfin`; `/srv/storage/media` is writable by dab but read-only to
+Jellyfin. The backend starts on loopback only, without discovery or a DLNA plugin;
+explicit Tailscale Serve on HTTPS 8443 supplies tailnet access. See the short
+[Jellyfin runbook](docs/services-jellyfin.md) for first-run setup, disposable VM
+checks and the separate N150 QSV hardware check. These checks have not run here.
+
+Automatic service configuration is not implemented. Other workloads/shpool remain
 disabled and service-specific drop-ins require
 `/run/personal-os/configuration-ready`. Do not manufacture that marker. Applying
 optional dotfiles does not imply service readiness. Earlier temporary Radicale
