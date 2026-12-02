@@ -24,12 +24,21 @@ for production); **not** `--user`, plaintext unit environment or passwords on ar
 Changing either credential requires restarting its service. Manual discovery uses
 a transient **system** unit with `User=dab` and the same credential, as below.
 
-This does not grant `/run/personal-os/configuration-ready`. There is no production
-configuration-ready implementation. Applying dotfiles is not readiness. Enabling
-on real data remains `services-calendar`, **after the Plan-to-Habit rename** and
-manual acceptance: a moved/empty vdir can propagate deletions. Syncthing, Google,
-phone exposure, backups and installation are not part of this slice. OS rollback
-does not roll back calendar/workspace/status data.
+After configuring and reviewing Radicale's storage, loopback policy and sealed
+credential, deliberately accept it on the target:
+`sudo install -D -m644 /dev/null /etc/personal-os/configured/radicale`.
+It can then be started for manual discovery. After installing/reviewing dab's
+ClearHead config, workspace, transport credential and discovery choices, accept
+sync separately:
+`sudo install -D -m644 /dev/null /etc/personal-os/configured/vdirsyncer`.
+These files persist across reboot/image updates; no image or dotfiles operation
+creates them. `%N` omits the type suffix, so the vdirsyncer service and timer share
+acceptance (as do same-named user units; keep those disabled). See
+[acceptance/revocation semantics](../README.md#access-and-services).
+Acceptance does not enable the timer: real-data switch-on still waits for a
+ClearHead release fixing `one-off-dup`, a pin update and manual acceptance of a
+cycle. Review moved/empty vdirs carefully. Syncthing, Google, phone exposure,
+backups and installation are separate. OS rollback does not restore mutable data.
 
 ## 1. Build and boot on the host, never in the worker sandbox
 
@@ -54,8 +63,8 @@ not sufficient evidence for each unit: check each separately.
 
 ## 2. Synthetic inputs and configuration (terminal B)
 
-All commands here run **only inside that disposable VM**. No global ready marker
-is made. Runtime drop-ins waive only the configuration condition on these three
+All commands here run **only inside that disposable VM**. No persistent acceptance
+file is made. Runtime drop-ins waive only the configuration condition on these three
 units **after** their synthetic configuration is installed; they are not install
 instructions. First prove the shipped configuration gate, then configure:
 
@@ -63,7 +72,7 @@ instructions. First prove the shipped configuration gate, then configure:
 guest 'sudo -n sh -se' <<'SH'
 set -eu
 for unit in sshd.service tailscaled.service srv-storage.mount; do systemctl is-active "$unit"; done
-test ! -e /run/personal-os/configuration-ready
+for name in radicale vdirsyncer; do test ! -e /etc/personal-os/configured/$name; done
 # Inspect the packaged Arch unit, then verify the drop-in replaces (not appends
 # to) its writable paths after clearing StateDirectory. No /var/lib dependency.
 grep -E '^(ExecStart|StateDirectory|ReadWritePaths|ProtectSystem)=' /usr/lib/systemd/system/radicale.service
@@ -183,10 +192,10 @@ qmp_remove storage-b
 qmp_remove storage-a
 guest 'sudo -n systemctl reboot'
 # Wait for new boot in terminal A. Runtime condition overrides vanished; restore
-# only those two test waivers to isolate the storage gate, never a ready marker.
+# only those two test waivers to isolate storage, never persistent acceptance.
 guest 'sudo -n sh -se' <<'SH'
 set -eu
-test ! -e /run/personal-os/configuration-ready
+for name in radicale vdirsyncer; do test ! -e /etc/personal-os/configured/$name; done
 ! mountpoint -q /srv/storage
 for unit in radicale.service vdirsyncer.service; do
     install -d /run/systemd/system/$unit.d
