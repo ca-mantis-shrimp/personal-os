@@ -46,9 +46,9 @@ class ConfigurationGateTests(unittest.TestCase):
             for path in tree.rglob("*"):
                 self.assertNotIn("etc/personal-os/configured", str(path.relative_to(tree)))
                 if path.is_file() and not path.is_symlink():
-                    text = path.read_text()
-                    self.assertNotIn("/run/personal-os/configuration-ready", text)
-                    if PREFIX in text:
+                    text = path.read_bytes()
+                    self.assertNotIn(b"/run/personal-os/configuration-ready", text)
+                    if PREFIX.encode() in text:
                         self.assertEqual(path.name, "10-configuration-gate.conf")
 
     @unittest.skipUnless(shutil.which("systemd-analyze"), "systemd-analyze unavailable")
@@ -61,14 +61,17 @@ class ConfigurationGateTests(unittest.TestCase):
                               ("user", "syncthing.service"),
                               ("user", "vdirsyncer.timer")):
             with self.subTest(manager=manager, unit=unit), tempfile.TemporaryDirectory() as tmp:
-                root = Path(tmp)
+                root = Path(tmp) / "configured"
+                root.mkdir()
+                units = Path(tmp) / "units"
+                units.mkdir()
                 tree = ROLE / "mkosi.extra" if unit == "jellyfin.service" else SHARED
                 template = "syncthing@.service" if "@" in unit else unit
-                condition = gate_text(tree, f"{manager}/{template}").replace(PREFIX, tmp + "/")
+                condition = gate_text(tree, f"{manager}/{template}").replace(PREFIX, str(root) + "/")
                 body = ("[Timer]\nOnBootSec=1h\n" if unit.endswith(".timer") else
                         "[Service]\nExecStart=/bin/true\n")
-                (root / template).write_text(condition + body)
-                env = dict(os.environ, SYSTEMD_UNIT_PATH=tmp, XDG_RUNTIME_DIR=tmp)
+                (units / template).write_text(condition + body)
+                env = dict(os.environ, SYSTEMD_UNIT_PATH=str(units), XDG_RUNTIME_DIR=tmp)
                 def check(accepted):
                     result = subprocess.run(["systemd-analyze", "--" + manager, "condition",
                                              "--unit=" + unit], env=env, text=True,
