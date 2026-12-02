@@ -1,0 +1,12 @@
+#!/bin/sh
+# Pad the split /usr verity signature with zeros to its partition's size (16 KiB).
+# systemd-sysupdate before v263 copies the file into the partition without zeroing the rest, and the
+# dissect probe then rejects the whole disk on the stale bytes, so root is never found (tiny-server,
+# 2026-12-02, =ab-dissect-root). Drop this once the image's systemd is 263 or newer (PartitionZeroFill=).
+set -eu
+size=16384
+for f in "$OUTPUTDIR"/*.usr-*-verity-sig.*.raw; do
+    [ -e "$f" ] || continue
+    [ "$(stat -c %s "$f")" -le "$size" ] || { echo "$f is larger than its $size-byte partition" >&2; exit 1; }
+    truncate -s "$size" "$f"
+done
