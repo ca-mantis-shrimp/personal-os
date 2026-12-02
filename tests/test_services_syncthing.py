@@ -27,7 +27,7 @@ class SyncthingConfigTests(unittest.TestCase):
         gate = SYSTEM / "syncthing@.service.d/10-configuration-gate.conf"
         self.assertTrue(stat.S_ISREG(gate.lstat().st_mode))
         self.assertEqual(gate.read_text(),
-                         "[Unit]\nConditionPathExists=/run/personal-os/configuration-ready\n")
+                         "[Unit]\nConditionPathExists=/etc/personal-os/configured/%N\n")
 
     def test_reuses_system_storage_gate_and_account_ordering(self):
         link = SYSTEM / "syncthing@.service.d/20-storage-gate.conf"

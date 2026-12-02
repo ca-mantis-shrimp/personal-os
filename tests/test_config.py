@@ -191,7 +191,7 @@ class ServerConfigTests(unittest.TestCase):
                      "user/vdirsyncer.service", "user/vdirsyncer.timer", "user/syncthing.service",
                      "system/radicale.service", "system/syncthing@.service"):
             dropin = overlay / (unit + ".d/10-configuration-gate.conf")
-            self.assertIn("ConditionPathExists=/run/personal-os/configuration-ready", dropin.read_text())
+            self.assertIn("ConditionPathExists=/etc/personal-os/configured/%N", dropin.read_text())
         helper = ROOT / "mkosi.profiles/mini-server/mkosi.extra/usr/libexec/personal-os-account"
         self.assertNotIn("configuration-ready", helper.read_text())
 
