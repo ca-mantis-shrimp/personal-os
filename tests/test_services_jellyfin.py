@@ -19,8 +19,11 @@ class JellyfinConfigTests(unittest.TestCase):
                     "intel-media-driver", "onevpl-intel-gpu"}
         self.assertTrue(packages.issubset(config(ROLE / "mkosi.conf")
                                          ["Content"]["Packages"].split()))
+        # Graphical roles already use intel-media-driver; only the service
+        # payload (not shared GPU support) must be exclusive to this role.
         for name in ("mini-server", "dev-pod", "sandbox-worker", "desktop", "quieter", "kde"):
-            self.assertTrue(packages.isdisjoint(config(ROOT / f"mkosi.profiles/{name}/mkosi.conf")
+            self.assertTrue({"jellyfin-server", "jellyfin-web", "jellyfin-ffmpeg"}.isdisjoint(
+                config(ROOT / f"mkosi.profiles/{name}/mkosi.conf")
                                                 ["Content"].get("Packages", "").split()))
         self.assertFalse((SYSTEM / "jellyfin.service").exists())  # extend stock unit
         self.assertEqual(preset_for("jellyfin.service"), "enable")
@@ -53,7 +56,9 @@ class JellyfinConfigTests(unittest.TestCase):
                            ("--webdir", "/usr/share/jellyfin/web"),
                            ("--ffmpeg", "/usr/lib/jellyfin-ffmpeg/ffmpeg")):
             self.assertEqual(args[args.index(flag) + 1], path)
-        self.assertEqual(service["WorkingDirectory"], "/srv/storage/jellyfin")
+        # The first ExecStartPre must run before this directory exists. A leading
+        # '-' tolerates absence for pre-start; the main process then uses it.
+        self.assertEqual(service["WorkingDirectory"], "-/srv/storage/jellyfin")
         self.assertIn("HOME=/srv/storage/jellyfin/data", service["Environment"])
         self.assertEqual(service["User"], "jellyfin")
         self.assertEqual(service["Group"], "jellyfin")
