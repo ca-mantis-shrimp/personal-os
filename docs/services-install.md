@@ -65,7 +65,7 @@ done
 ## 3. Write only the approved stick and stage its ESP
 
 Inspect model, serial, capacity and mountpoints; unmount its partitions first.
-**Stop if unsure; never pick the external homed drive (NS-PCNVMEHDE, 931.5G, RM=0)**,
+**Stop if unsure; never pick the external NVMe drive (NS-PCNVMEHDE, 931.5G, RM=0)**,
 the internal disk or either storage disk. Refuse unless USB, removable and unmounted.
 
 ```bash

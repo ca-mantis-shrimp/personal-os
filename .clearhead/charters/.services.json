@@ -216,6 +216,11 @@
         "at": "2026-12-02T00:26:21Z",
         "by": "agent:claude",
         "text": "Darrion, 2026-12-02: backup-admin's key, since that is the user they have on the desktop. The runbook stands as written."
+      },
+      {
+        "at": "2026-12-02T00:26:49Z",
+        "by": "agent:claude",
+        "text": "Correction, 2026-12-02: dab on the desktop no longer exists (homectl list shows no home areas; Darrion: wiped). backup-admin is the only desktop user, so its key is the only choice."
       }
     ]
   }
