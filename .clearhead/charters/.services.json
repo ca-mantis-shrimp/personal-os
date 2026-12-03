@@ -166,6 +166,11 @@
         "at": "2026-12-03T07:26:34Z",
         "by": "agent:claude",
         "text": "2026-12-03 07:26Z: Radicale step started. Script /var/tmp/radicale-setup.sh on tiny-server (sha256 0787aeb2…, copy in the facilitator's scratchpad): dirs, dab's clearhead config, seals radicale.htpasswd and radicale.password from read -s, marker configured/radicale, start, auth check. Darrion runs it. clearhead/vdirsyncer cycle waits on the Syncthing workspace; the timer still waits on =one-off-dup and the Habit chain."
+      },
+      {
+        "at": "2026-12-03T08:01:45Z",
+        "by": "agent:claude",
+        "text": "2026-12-03 facilitator: do not enable the sync timer on real data until platform =empty-vdir-unschedules lands. Found by calendar-e2e scenario 06: a direct clearhead sync calendar on an empty plans vdir strips local Action schedules (exit 0, server untouched)."
       }
     ],
     "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
