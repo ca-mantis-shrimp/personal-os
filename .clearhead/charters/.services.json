@@ -297,6 +297,20 @@
         "by": "agent:claude",
         "text": "07:37Z: scripts/vm-update-test (6bf2123) red/green on the desktop: old 20261202070000 -> new 20261202071807. Unpadded signature: 'Timed out waiting for device /dev/disk/by-designator/root', emergency mode, as on tiny-server. Padded (b6850ed): the new version booted. Updates to tiny-server may resume, each one through vm-update-test first."
       }
+    ],
+    "01a235bb-70e0-7720-bc05-ea597298a931": [
+      {
+        "at": "2026-12-03T02:13:21Z",
+        "by": "agent:claude",
+        "text": "2026-12-03: desktop back. B partitions matched the build byte for byte (sha256), only the UKI was missing; sysupdate 262 listed 071807 as pending. First 'update' run installed the partitions then failed on the UKI (no partial file to move); a second run acquired and installed it. Rebooted: IMAGE_VERSION 20261202071807, system running, no failed units, /srv/storage on md127, entry blessed. No /etc/personal-os/configured markers exist yet, so persistence is untested until the first acceptance."
+      }
+    ],
+    "01a235bb-70f3-7003-a5a4-99310bbd2076": [
+      {
+        "at": "2026-12-03T02:13:21Z",
+        "by": "agent:claude",
+        "text": "2026-12-03: recovering the cut run took two sysupdate 'update' runs (262 marks the set pending without the UKI, first run fails on the missing partial file). The systemd-run --wait --collect form worked on the node; services-update should retry update once when the first run reports the set incomplete, or document it."
+      }
     ]
   }
 }
