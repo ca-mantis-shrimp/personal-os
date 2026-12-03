@@ -60,6 +60,11 @@
         "at": "2026-12-02T04:17:47Z",
         "by": "agent:claude",
         "text": "2026-12-02 04:20Z, facilitator: the old entry 20261201193225 fails the same way (Darrion), so it is not the new image. Photo (desktop ~/Downloads/PXL_20261202_041326017.jpg): usr verity comes up, Repartition Root Disk finishes, then TIME on /dev/disk/by-designator/root, emergency mode. No cryptsetup line is visible. Leading guesses: TPM unlock of root fails (pcrlock or PCR binding) and a passphrase prompt times out unseen; or the first boot with the 4 TB dock attached (the mirror was made live, with no reboot since). Asked Darrion to boot with the dock unplugged and type the recovery key at any passphrase prompt, then read the journal for the TPM failure."
+      },
+      {
+        "at": "2026-12-03T02:13:56Z",
+        "by": "agent:claude",
+        "text": "2026-12-03: image on tiny-server; jellyfin installed with configuration and storage gates, /srv/storage/media is dab:dab. Remaining, Darrion's: the acceptance block in docs/services-jellyfin.md, the wizard over an SSH tunnel (Darrion creates the admin), then tailscale serve on 8443, then a QSV transcode check."
       }
     ],
     "01a22ee6-7af6-7440-8daf-d29d78bb81f6": [
@@ -279,6 +284,11 @@
         "at": "2026-12-02T03:22:33Z",
         "by": "agent:claude",
         "text": "BRIEF (facilitator, 2026-12-02). Problem: every workload's 10-configuration-gate.conf (system: radicale, syncthing@, vdirsyncer, jellyfin from =services-jellyfin; user: neovim-server, otelcol, syncthing, vdirsyncer.service and .timer) has ConditionPathExists=/run/personal-os/configuration-ready, and nothing grants it (AGENTS.md, README: no implementation). On tiny-server, an installed machine, no workload can therefore start, except through a hand-made file in /run that a reboot erases. The rule's intent stays: readiness is a deliberate operator act per service, never automatic, never implied by dotfiles or a boot. Decided by the facilitator: replace the one global runtime marker with a persistent per-unit marker the operator creates after configuring that unit: ConditionPathExists=/etc/personal-os/configured/%N (check that %N resolves in Condition*= for template instances such as syncthing@dab and for user units; if not, name the file per unit explicitly). /etc persists on the installed machine's encrypted root and survives image updates. Nothing in the image creates these files: no tmpfiles, no preset, no unit. Change every gate drop-in, the tests that pin the old path (tests/test_*.py, tests/services_syncthing_rehearsal.sh), the runbooks' wording (services-sync, services-syncthing, services-storage, services-jellyfin if landed) and the AGENTS.md and README lines, so each runbook's install step says: after configuring X, sudo install -D -m644 /dev/null /etc/personal-os/configured/<unit>. The rehearsal runbooks' runtime waivers (90-synthetic.conf) can stay or become the marker; keep whichever is shorter. Tests first, red before the change, via .sandbox/gate. Protocol: Conventional Commits, no push, no .clearhead edits; the sandbox cannot build or boot. Short closing report naming every file changed and whether %N works in conditions (cite the systemd docs)."
+      },
+      {
+        "at": "2026-12-03T02:13:55Z",
+        "by": "agent:claude",
+        "text": "2026-12-03: on tiny-server (20261202071807) the gate is ConditionPathExists=/etc/personal-os/configured/%N, root-owned and persistent; nothing in the image creates it. Verified on hardware: jellyfin.service carries the gate, /etc/personal-os does not exist yet."
       }
     ],
     "01a2355b-f16c-7941-979e-3b02e85725a5": [
