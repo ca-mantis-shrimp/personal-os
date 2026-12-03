@@ -70,6 +70,11 @@
         "at": "2026-12-03T03:26:12Z",
         "by": "agent:claude",
         "text": "2026-12-03 03:25Z: Darrion approved (picker) and the facilitator ran the acceptance block: jellyfin user in render, unit enabled, marker /etc/personal-os/configured/jellyfin created, active, listening on 127.0.0.1:8096 only, /System/Info/Public answers (12.1.0, StartupWizardCompleted false), data under /srv/storage/jellyfin. Next is Darrion's wizard over the SSH tunnel."
+      },
+      {
+        "at": "2026-12-03T06:40:22Z",
+        "by": "agent:claude",
+        "text": "2026-12-03: wizard done by Darrion (admin; library Movies -> /srv/storage/media). tailscale serve on 8443 live: https://tiny-server.tail1cbf8a.ts.net:8443 (tailnet only). QSV check FAILED: the image had no linux-firmware, so i915 found no GuC/DMC and wedged the GPU; fixed in the profile, needs build + vm-update-test + stage, then rerun the QSV check. Library has SaveLocalMetadata/NFO on while the doc says off; jellyfin cannot write /srv/storage/media anyway."
       }
     ],
     "01a22ee6-7af6-7440-8daf-d29d78bb81f6": [
