@@ -161,6 +161,11 @@
         "at": "2026-12-02T03:13:07Z",
         "by": "agent:claude",
         "text": "2026-12-02, facilitator: Darrion named Radicale sync the big thing next to Jellyfin. Hold changed: the rename no longer gates the timer (vdirsyncer refuses an emptied storage, StorageEmpty in vdirsyncer/cli/utils.py on tiny-server), but platform =one-off-dup does: Darrion's workspace (desktop, backup-admin ~/.local/share/clearhead, with plans/) would get every scheduled one-off doubled. Also needs =configuration-ready. Install steps unchanged: Radicale credentials from 1Password, Syncthing pairing with the desktop workspace, manual discovery, one cycle, then the timer."
+      },
+      {
+        "at": "2026-12-03T07:26:34Z",
+        "by": "agent:claude",
+        "text": "2026-12-03 07:26Z: Radicale step started. Script /var/tmp/radicale-setup.sh on tiny-server (sha256 0787aeb2…, copy in the facilitator's scratchpad): dirs, dab's clearhead config, seals radicale.htpasswd and radicale.password from read -s, marker configured/radicale, start, auth check. Darrion runs it. clearhead/vdirsyncer cycle waits on the Syncthing workspace; the timer still waits on =one-off-dup and the Habit chain."
       }
     ],
     "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
