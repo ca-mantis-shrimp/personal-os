@@ -4,6 +4,7 @@ import importlib.util
 import json
 import os
 import stat
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,6 +22,8 @@ DISKS = [Path("/dev/vdb"), Path("/dev/vdc")]
 
 
 def load_helper(script=SCRIPT):
+    # The scripts live in mkosi.extra: a cached .pyc beside them would ship in the image.
+    sys.dont_write_bytecode = True
     loader = importlib.machinery.SourceFileLoader("storage_helper", str(script))
     spec = importlib.util.spec_from_loader(loader.name, loader)
     module = importlib.util.module_from_spec(spec)

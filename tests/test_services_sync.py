@@ -8,6 +8,7 @@ import json
 import os
 import stat
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -26,6 +27,8 @@ CLEARHEAD = ["/usr/bin/clearhead", "--config=/home/dab/.config/clearhead/config.
 
 
 def load(path, name):
+    # The scripts live in mkosi.extra: a cached .pyc beside them would ship in the image.
+    sys.dont_write_bytecode = True
     loader = importlib.machinery.SourceFileLoader(name, str(path))
     spec = importlib.util.spec_from_loader(name, loader)
     module = importlib.util.module_from_spec(spec)
