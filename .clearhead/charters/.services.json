@@ -75,6 +75,11 @@
         "at": "2026-12-03T06:40:22Z",
         "by": "agent:claude",
         "text": "2026-12-03: wizard done by Darrion (admin; library Movies -> /srv/storage/media). tailscale serve on 8443 live: https://tiny-server.tail1cbf8a.ts.net:8443 (tailnet only). QSV check FAILED: the image had no linux-firmware, so i915 found no GuC/DMC and wedged the GPU; fixed in the profile, needs build + vm-update-test + stage, then rerun the QSV check. Library has SaveLocalMetadata/NFO on while the doc says off; jellyfin cannot write /srv/storage/media anyway."
+      },
+      {
+        "at": "2026-12-03T07:00:47Z",
+        "by": "agent:claude",
+        "text": "2026-12-03 07:00Z: tiny-server on 20261203064130 (linux-firmware). VM test 071807->064130 passed first. i915 loads DMC 2.20, GuC 70.49.4, HuC 7.9.3; h264_qsv and hevc_qsv encode OK as the jellyfin user. tailscale serve 8443 survived the reboot. Left for Darrion: Dashboard > Playback > Transcoding = Intel QuickSync, turn off NFO/local metadata on the Movies library; a forced-transcode check needs a first rip in /srv/storage/media."
       }
     ],
     "01a22ee6-7af6-7440-8daf-d29d78bb81f6": [
@@ -330,6 +335,11 @@
         "at": "2026-12-03T02:13:21Z",
         "by": "agent:claude",
         "text": "2026-12-03: recovering the cut run took two sysupdate 'update' runs (262 marks the set pending without the UKI, first run fails on the missing partial file). The systemd-run --wait --collect form worked on the node; services-update should retry update once when the first run reports the set incomplete, or document it."
+      },
+      {
+        "at": "2026-12-03T07:00:47Z",
+        "by": "agent:claude",
+        "text": "2026-12-03: systemd-inhibit from a plain ssh session is denied by polkit; inside systemd-run --user it works. mkosi --force build deletes the previous build, so vm-update-test lost its old raw; I rebuilt the old version from its commit in a worktree. Keep the deployed version's raw, or have the test take a path."
       }
     ]
   }
