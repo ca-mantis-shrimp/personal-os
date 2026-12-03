@@ -20,7 +20,7 @@ SHARE = TREE / "usr/share/personal-os"
 class JellyfinConfigTests(unittest.TestCase):
     def test_native_packages_and_qsv_are_arch_services_only(self):
         packages = {"jellyfin-server", "jellyfin-web", "jellyfin-ffmpeg",
-                    "intel-media-driver", "vpl-gpu-rt"}
+                    "intel-media-driver", "vpl-gpu-rt", "linux-firmware"}
         self.assertTrue(packages.issubset(config(ROLE / "mkosi.conf")
                                          ["Content"]["Packages"].split()))
         # Graphical roles already use intel-media-driver; only the service
