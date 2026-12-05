@@ -55,9 +55,9 @@ class SyncConfigTests(unittest.TestCase):
 
     def test_pin_is_exact_and_shared(self):
         pin = json.loads(PIN.read_text())
-        self.assertEqual(pin["version"], "v0.6.0")
+        self.assertEqual(pin["version"], "v0.7.0")
         self.assertEqual(pin["asset"], "clearhead-x86_64-unknown-linux-gnu.tar.xz")
-        self.assertEqual(pin["sha256"], "abc5a3a0997654d6d2cc344d4df904d2ae9629125539e35e62cc26d2ea6a6f82")
+        self.assertEqual(pin["sha256"], "6674b6ed055c7d5408b5414d8829d84d54965bcdf2c184359abf93923641e941")
         self.assertEqual(pin["repository"], "https://github.com/ClearHeadToDo-Devs/clearhead-core")
 
     def test_radicale_loopback_bcrypt_mirror_and_runtime_credential(self):
