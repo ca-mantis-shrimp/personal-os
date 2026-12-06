@@ -388,6 +388,13 @@
         "by": "agent:claude",
         "text": "2026-12-03: systemd-inhibit from a plain ssh session is denied by polkit; inside systemd-run --user it works. mkosi --force build deletes the previous build, so vm-update-test lost its old raw; I rebuilt the old version from its commit in a worktree. Keep the deployed version's raw, or have the test take a path."
       }
+    ],
+    "01a2492b-e133-7b52-9d17-bc4a13d215b5": [
+      {
+        "at": "2026-12-06T03:40:22Z",
+        "by": "agent:claude",
+        "text": "2026-12-06 03:40Z: desktop workspace (backup-admin ~/.local/share/clearhead) is a git repo: commit 190ee26, 76 files, .gitignore (per-device state, Syncthing files, .claude/settings.local.json), .gitattributes (driver for *.actions, union for *.completed.actions), driver registered locally; plans/ tracked (11 files, 88K, gives an offline calendar view on every device). Before init: .stglobalignore gained .git and the desktop got the .stignore it was missing (#include .stglobalignore), so it had been syncing lock files and /sync; Syncthing's expanded ignores now list .git. Gap: the driver merges .actions only, so concurrent jots to one charter's JSON sidecar get git's line merge and may stop. Open: where the remote lives (NEEDS DECISION)."
+      }
     ]
   }
 }
