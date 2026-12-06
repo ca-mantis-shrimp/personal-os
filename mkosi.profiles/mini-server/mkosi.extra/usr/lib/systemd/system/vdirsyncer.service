@@ -19,4 +19,4 @@ NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectHome=read-only
 ProtectSystem=strict
-ReadWritePaths=/srv/storage/clearhead /srv/storage/vdirsyncer
+ReadWritePaths=/srv/storage/clearhead /srv/storage/clearhead.git /srv/storage/vdirsyncer
