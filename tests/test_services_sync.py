@@ -155,7 +155,8 @@ def git_step(*args, status=0, stdout="", stderr=""):
 class CycleTests(unittest.TestCase):
     def setUp(self):
         self.cycle = load(CYCLE, "calendar_cycle")
-        self.probe = [git_step("rev-parse", "--is-inside-work-tree", stdout="true\n")]
+        self.probe = [git_step("rev-parse", "--is-inside-work-tree", stdout="true\n"),
+                      git_step("rev-parse", "--verify", "--quiet", "MERGE_HEAD", status=1)]
         self.clean = [git_step("add", "--all"), git_step("diff", "--cached", "--quiet")]
         self.dirty = [git_step("add", "--all"),
                       git_step("diff", "--cached", "--quiet", status=1), git_step(*COMMIT)]
@@ -197,6 +198,18 @@ class CycleTests(unittest.TestCase):
                 self.assertNotEqual(result, 0)
                 self.assertTrue(any(line.startswith("<3>") and "git work tree" in line and
                                     "/srv/storage/clearhead" in line for line in log))
+
+    def test_unfinished_merge_refused_before_staging_or_calendar(self):
+        result, log = self.run_cycle(self.probe[:1] + [
+            git_step("rev-parse", "--verify", "--quiet", "MERGE_HEAD", stdout="synthetic-head\n")])
+        self.assertNotEqual(result, 0)
+        self.assertTrue(any(line.startswith("<3>") and "unfinished merge" in line for line in log))
+
+    def test_merge_probe_error_refused_before_staging_or_calendar(self):
+        result, log = self.run_cycle(self.probe[:1] + [
+            git_step("rev-parse", "--verify", "--quiet", "MERGE_HEAD", status=128)])
+        self.assertNotEqual(result, 0)
+        self.assertTrue(any(line.startswith("<3>") for line in log))
 
     def test_staging_diff_and_commit_failures_stop_at_either_checkpoint(self):
         for prefix in (self.probe, self.probe + self.clean + self.pull + self.calendar):
@@ -317,11 +330,13 @@ class GitCycleIntegrationTests(unittest.TestCase):
         self.git(self.peer, "commit", "-m", "chore(test): edit device workspace")
         self.git(self.peer, "push", "origin", "HEAD")
 
-    def run_cycle(self, calendar_step=lambda command: None):
+    def run_cycle(self, calendar_step=lambda command: None, fail_git=None):
         real_run = subprocess.run
         calendar = []
         def run(command, **kwargs):
             if command[0] == "/usr/bin/git":
+                if fail_git and command[-len(fail_git):] == fail_git:
+                    return subprocess.CompletedProcess(command, 128, "", "synthetic Git failure")
                 return real_run(command, **kwargs)
             calendar.append(command)
             calendar_step(command)
@@ -360,6 +375,36 @@ class GitCycleIntegrationTests(unittest.TestCase):
         self.assertFalse((self.work / ".git/MERGE_HEAD").exists())
         self.assertEqual((self.work / "notes.txt").read_text(), "local edit\n")
         self.assertEqual(self.git(self.work, "status", "--porcelain"), "")
+
+    def assert_failed_merge_cleanup_blocks_next_cycle(self, fail_git):
+        (self.work / "notes.txt").write_text("local edit\n")
+        (self.peer / "notes.txt").write_text("device edit\n")
+        self.commit_peer()
+        status, calendar, _ = self.run_cycle(fail_git=fail_git)
+        self.assertNotEqual(status, 0)
+        self.assertEqual(calendar, [])
+        self.assertTrue((self.work / ".git/MERGE_HEAD").exists())
+        conflicted = (self.work / "notes.txt").read_text()
+        self.assertIn("<<<<<<<", conflicted)
+        heads = [self.git(self.work, "rev-parse", "HEAD"), self.git(self.hub, "rev-parse", "main")]
+        index = self.git(self.work, "ls-files", "--stage")
+
+        status, calendar, log = self.run_cycle()
+        self.assertNotEqual(status, 0)
+        self.assertEqual(calendar, [])
+        self.assertTrue(any("unfinished merge" in line for line in log))
+        self.assertTrue((self.work / ".git/MERGE_HEAD").exists())
+        self.assertEqual((self.work / "notes.txt").read_text(), conflicted)
+        self.assertEqual(self.git(self.work, "ls-files", "--stage"), index)
+        self.assertEqual([self.git(self.work, "rev-parse", "HEAD"),
+                          self.git(self.hub, "rev-parse", "main")], heads)
+
+    def test_failed_conflict_listing_leaves_merge_that_next_cycle_refuses(self):
+        self.assert_failed_merge_cleanup_blocks_next_cycle(
+            ["diff", "--name-only", "--diff-filter=U"])
+
+    def test_failed_abort_leaves_merge_that_next_cycle_refuses(self):
+        self.assert_failed_merge_cleanup_blocks_next_cycle(["merge", "--abort"])
 
     def test_real_push_race_warns_then_next_cycle_merges_and_pushes(self):
         def calendar_step(command):

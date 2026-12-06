@@ -45,6 +45,15 @@ def main():
         print("<3>/srv/storage/clearhead must be a git work tree; calendar cycle refused",
               flush=True)
         return result.returncode or 1
+    # A failed conflict listing or abort can leave a merge across timer cycles.
+    # Never let add --all resolve its unmerged index by staging conflict markers.
+    result = git("rev-parse", "--verify", "--quiet", "MERGE_HEAD")
+    if result.returncode == 0:
+        print("<3>Git unfinished merge; calendar cycle refused; operator review required",
+              flush=True)
+        return 1
+    if result.returncode != 1:
+        return git_error("MERGE_HEAD check", result)
     # Preserve changes from an earlier failed calendar/push cycle before merging.
     status = snapshot()
     if status:
