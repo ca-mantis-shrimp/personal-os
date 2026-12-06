@@ -208,6 +208,11 @@
         "at": "2026-12-06T02:25:42Z",
         "by": "agent:claude",
         "text": "2026-12-06: transport decided, git (=workspace-git). /srv/storage/clearhead becomes a git working copy of tiny-server's bare repo; discovery and the first cycle wait on it."
+      },
+      {
+        "at": "2026-12-06T04:51:12Z",
+        "by": "agent:claude",
+        "text": "2026-12-06 04:51Z: /srv/storage/clearhead now exists as a git clone of the hub (=workspace-git). Discovery and the first cycle can run once the calendar-sync unit commits and pushes."
       }
     ],
     "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
@@ -394,6 +399,11 @@
         "at": "2026-12-06T03:40:22Z",
         "by": "agent:claude",
         "text": "2026-12-06 03:40Z: desktop workspace (backup-admin ~/.local/share/clearhead) is a git repo: commit 190ee26, 76 files, .gitignore (per-device state, Syncthing files, .claude/settings.local.json), .gitattributes (driver for *.actions, union for *.completed.actions), driver registered locally; plans/ tracked (11 files, 88K, gives an offline calendar view on every device). Before init: .stglobalignore gained .git and the desktop got the .stignore it was missing (#include .stglobalignore), so it had been syncing lock files and /sync; Syncthing's expanded ignores now list .git. Gap: the driver merges .actions only, so concurrent jots to one charter's JSON sidecar get git's line merge and may stop. Open: where the remote lives (NEEDS DECISION)."
+      },
+      {
+        "at": "2026-12-06T04:51:12Z",
+        "by": "agent:claude",
+        "text": "2026-12-06 04:51Z: Darrion: the repo is whatever all sharing devices sync through (read as tiny-server, no GitHub; every clone holds full history). Hub: bare /srv/storage/clearhead.git (dab, 0700) on tiny-server; desktop pushed 190ee26 and tracks origin/main. Server working copy /srv/storage/clearhead cloned (driver registered), clearhead 0.7.0 reads it: doctor 2 violations, 21 warnings, identical to the desktop (pre-existing: objectives without id, e.g. complete-transition.md). Next: personal-os-calendar-sync does pull, sync, commit, push, and vdirsyncer.service needs ReadWritePaths for /srv/storage/clearhead.git (image change); desktop git-sync timer via chezmoi, with an absolute clearhead path for the driver (a non-login sh on the desktop finds a 0.6.0-labelled build); phone clone over the tailnet (its key in dab's authorized_keys); three-device test; then Syncthing drops the folder."
       }
     ]
   }
