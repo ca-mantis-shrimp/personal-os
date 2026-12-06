@@ -404,6 +404,18 @@
         "at": "2026-12-06T04:51:12Z",
         "by": "agent:claude",
         "text": "2026-12-06 04:51Z: Darrion: the repo is whatever all sharing devices sync through (read as tiny-server, no GitHub; every clone holds full history). Hub: bare /srv/storage/clearhead.git (dab, 0700) on tiny-server; desktop pushed 190ee26 and tracks origin/main. Server working copy /srv/storage/clearhead cloned (driver registered), clearhead 0.7.0 reads it: doctor 2 violations, 21 warnings, identical to the desktop (pre-existing: objectives without id, e.g. complete-transition.md). Next: personal-os-calendar-sync does pull, sync, commit, push, and vdirsyncer.service needs ReadWritePaths for /srv/storage/clearhead.git (image change); desktop git-sync timer via chezmoi, with an absolute clearhead path for the driver (a non-login sh on the desktop finds a 0.6.0-labelled build); phone clone over the tailnet (its key in dab's authorized_keys); three-device test; then Syncthing drops the folder."
+      },
+      {
+        "at": "2026-12-06T04:57:40Z",
+        "by": "agent:claude",
+        "text": "2026-12-06 04:58Z: Darrion confirmed the hub stays on tiny-server (no GitHub credential on the server; an occasional GitHub backup push is optional later). Server cycle briefed as =calendar-sync-git."
+      }
+    ],
+    "01a249b7-04cd-7c02-a0b3-648436f9762e": [
+      {
+        "at": "2026-12-06T04:57:40Z",
+        "by": "agent:claude",
+        "text": "BRIEF (facilitator, 2026-12-06). Intent: tiny-server's calendar cycle keeps its working copy /srv/storage/clearhead in step with the workspace hub /srv/storage/clearhead.git (bare, owned by dab, created by hand 2026-12-06), so calendar changes reach every device and device edits reach the calendar. Decided by Darrion (=workspace-git): git replaces Syncthing as the workspace transport, with the hub on tiny-server.\nChange:\n1. usr/libexec/personal-os-calendar-sync, around the existing vdirsyncer / clearhead / vdirsyncer steps: (a) refuse with a clear error if /srv/storage/clearhead is not a git work tree; (b) commit changes left by an earlier failed cycle; (c) git pull --no-rebase --no-edit from origin; on a merge conflict run git merge --abort, print an error-priority line naming the conflicted files, and exit non-zero before any calendar step; (d) the calendar steps stay as they are, including the exit-2 conflicts warning; (e) stage everything, commit only when something changed, push. A non-fast-forward push rejection is a warning (the next cycle merges); any other push failure is an error. Commits use a fixed identity naming tiny-server's calendar sync and a Conventional Commits message. Every git call passes -c merge.clearhead-actions.driver='/usr/bin/clearhead merge-actions %O %A %B' so the cycle does not depend on the clone's local config; the workspace's own .gitattributes supplies the rules. The unit runs with ProtectHome=read-only, so git must need no writes under /home/dab.\n2. vdirsyncer.service: ReadWritePaths gains /srv/storage/clearhead.git.\n3. docs/services-sync.md: the install steps get the hub in place of Syncthing pairing: create the bare repo (sudo install -d -o dab -g dab -m 0700 /srv/storage/clearhead.git, then git init --bare -b main as dab), push a device's workspace to it, clone it to /srv/storage/clearhead.\nOut of scope: Syncthing units and docs (removed later, separately), device-side sync timers, chezmoi, ClearHead code.\nAcceptance: tests cover the cycle's order and each failure path with stub commands, in the style of tests/test_services_sync.py; the full python3 -m unittest discover -s tests passes. The facilitator rehearses on a host VM after landing."
       }
     ]
   }
