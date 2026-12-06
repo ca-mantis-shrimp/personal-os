@@ -109,7 +109,7 @@ class SyncConfigTests(unittest.TestCase):
         self.assertIn("personal-os-account.service", service["Unit"]["After"].split())
         self.assertNotIn("SuccessExitStatus", service["Service"])
         self.assertEqual(service["Service"]["ReadWritePaths"].split(),
-                         ["/srv/storage/clearhead", "/srv/storage/clearhead.git",
+                         ["/srv/storage/clearhead", "-/srv/storage/clearhead.git",
                           "/srv/storage/vdirsyncer"])
         self.assertEqual(service["Service"]["ProtectHome"], "read-only")
         self.assertTrue(CYCLE.stat().st_mode & stat.S_IXUSR)
@@ -363,6 +363,15 @@ class GitCycleIntegrationTests(unittest.TestCase):
                              (self.work / name).read_text())
         self.assertEqual(self.git(self.hub, "log", "-1", "--format=%an <%ae>%n%s").splitlines(),
                          ["Tiny-server calendar sync <calendar-sync@tiny-server>", COMMIT[-1]])
+
+    def test_missing_hub_is_reported_by_git_before_calendar(self):
+        self.hub.rename(self.root / "unavailable-hub.git")
+        status, calendar, log = self.run_cycle()
+        self.assertNotEqual(status, 0)
+        self.assertEqual(calendar, [])
+        self.assertTrue(any(line.startswith("<3>Git pull failed") and
+                            "does not appear to be a git repository" in line for line in log))
+        self.assertFalse(self.hub.exists(), "cycle must not create the missing hub")
 
     def test_real_merge_conflict_aborts_and_preserves_committed_local_edits(self):
         (self.work / "notes.txt").write_text("local edit\n")
