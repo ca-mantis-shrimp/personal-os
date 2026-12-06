@@ -231,8 +231,8 @@ class CycleTests(unittest.TestCase):
         ]
         result, log = self.run_cycle(steps)
         self.assertNotEqual(result, 0)
-        self.assertTrue(any(line.startswith("<3>") and "charters/a.actions" in line and
-                            "notes.txt" in line for line in log))
+        self.assertIn("<3>Git pull conflicts; calendar cycle refused: charters/a.actions notes.txt",
+                      log)
 
     def test_failed_abort_is_an_error_too(self):
         result, log = self.run_cycle(self.probe + self.clean + [
