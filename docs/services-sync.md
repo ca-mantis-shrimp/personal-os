@@ -46,10 +46,20 @@ sudo install -d -o dab -g dab -m 0700 /srv/storage/clearhead.git
 sudo -u dab git init --bare -b main /srv/storage/clearhead.git
 ```
 
-From a **device's existing workspace** (tracked `.gitattributes` must include
-`*.actions merge=clearhead-actions`), push its history over SSH; no GitHub token:
+From a **device's existing workspace**, tracked `.gitattributes` must include
+`*.actions merge=clearhead-actions`. Tracked `.gitignore` must exclude per-device
+state: `.clearhead.lock`, `config.local.json` and `/sync/`. Preserve existing ignore
+rules, add any missing entries and commit them **before** pushing history over SSH;
+no GitHub token is needed. These rules do not untrack already committed state:
+if any is tracked, remove it from the index (not the working tree) before pushing.
 
 ```bash
+for pattern in .clearhead.lock config.local.json /sync/; do
+    grep -qxF "$pattern" .gitignore 2>/dev/null || printf '%s\n' "$pattern" >> .gitignore
+done
+git add .gitattributes .gitignore
+git diff --cached --quiet -- .gitattributes .gitignore ||
+    git commit -m 'chore(clearhead): ignore per-device workspace state' -- .gitattributes .gitignore
 git remote add hub dab@tiny-server:/srv/storage/clearhead.git
 git push hub HEAD:main
 ```
@@ -180,6 +190,7 @@ ch add action 'One-off rehearsal' --charter rehearsal --scheduled-at 2027-01-05T
 ch debug | grep -E '"(data_dir|resolution)"'  # /srv/storage/clearhead, "config"
 ch sync calendar
 printf '*.actions merge=clearhead-actions\n' > .gitattributes
+printf '.clearhead.lock\nconfig.local.json\n/sync/\n' >> .gitignore
 git add --all
 git -c user.name='Synthetic device' -c user.email=device@example.invalid commit -m 'chore(test): seed calendar workspace'
 git push -u origin main

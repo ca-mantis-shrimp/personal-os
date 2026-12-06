@@ -406,6 +406,42 @@ class GitCycleIntegrationTests(unittest.TestCase):
     def test_failed_abort_leaves_merge_that_next_cycle_refuses(self):
         self.assert_failed_merge_cleanup_blocks_next_cycle(["merge", "--abort"])
 
+    def assert_documented_setup_ignores_device_state(self, commands):
+        # Existing rules must survive the fresh-install instructions.
+        (self.work / ".gitignore").write_text("existing-rule\n")
+        (self.work / ".gitattributes").write_text("*.actions merge=clearhead-actions\n")
+        subprocess.run(["bash", "-ec", commands], cwd=self.work, check=True,
+                       capture_output=True, text=True, env={
+                           **self.env, "GIT_AUTHOR_NAME": "Synthetic device",
+                           "GIT_AUTHOR_EMAIL": "device@example.invalid",
+                           "GIT_COMMITTER_NAME": "Synthetic device",
+                           "GIT_COMMITTER_EMAIL": "device@example.invalid"})
+        for name in (".clearhead.lock", "config.local.json", "sync/calendar.json", "existing-rule"):
+            path = self.work / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text("synthetic per-device state\n")
+        (self.work / "workspace.actions").write_text("shareable workspace data\n")
+        status, _, _ = self.run_cycle()
+        self.assertEqual(status, 0)
+        tracked = self.git(self.hub, "ls-tree", "-r", "--name-only", "main").splitlines()
+        self.assertIn(".gitignore", tracked)
+        self.assertIn(".gitattributes", tracked)
+        self.assertIn("workspace.actions", tracked)
+        for name in (".clearhead.lock", "config.local.json", "sync/calendar.json", "existing-rule"):
+            self.assertNotIn(name, tracked)
+
+    def test_hub_install_instructions_ignore_device_state(self):
+        doc = (ROOT / "docs/services-sync.md").read_text()
+        device = doc.split("From a **device's existing workspace**", 1)[1]
+        commands = device.split("```bash\n", 1)[1].split("git remote add hub", 1)[0]
+        self.assert_documented_setup_ignores_device_state(commands)
+
+    def test_vm_seed_instructions_ignore_device_state(self):
+        doc = (ROOT / "docs/services-sync.md").read_text()
+        seed = doc.split("Seed as dab", 1)[1].split("git add --all", 1)[0]
+        commands = "\n".join(line for line in seed.splitlines() if line.startswith("printf "))
+        self.assert_documented_setup_ignores_device_state(commands)
+
     def test_real_push_race_warns_then_next_cycle_merges_and_pushes(self):
         def calendar_step(command):
             if command == CLEARHEAD:
