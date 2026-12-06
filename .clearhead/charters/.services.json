@@ -213,6 +213,11 @@
         "at": "2026-12-06T04:51:12Z",
         "by": "agent:claude",
         "text": "2026-12-06 04:51Z: /srv/storage/clearhead now exists as a git clone of the hub (=workspace-git). Discovery and the first cycle can run once the calendar-sync unit commits and pushes."
+      },
+      {
+        "at": "2026-12-06T05:53:23Z",
+        "by": "agent:claude",
+        "text": "2026-12-06 05:53Z: image 20261206051256 live on tiny-server (vm-update-test passed, Darrion go). Discovery created 10 Radicale collections; configured/vdirsyncer marker set; first manual cycle succeeded: 3 actions and 1 Habit series pushed, 5 events in Radicale, commit 0fa7620 pushed to the hub and pulled on the desktop. Gap filed as =calendar-new-collection. Left: Darrion's DAVx5 check, then the timer (vdirsyncer.timer still disabled)."
       }
     ],
     "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
