@@ -1,0 +1,2 @@
+# verdict: facilitator agrees with the review (2026-12-06T05:12:31+00:00)
+note: Both should-fix findings were real (unfinished merge could commit markers; fresh installs lacked .gitignore); fixes checked line by line.
