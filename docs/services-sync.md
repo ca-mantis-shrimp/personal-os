@@ -1,12 +1,20 @@
 # Services calendar: disposable host rehearsal
 
 The Arch services role installs native Radicale + bcrypt, vdirsyncer and every
-executable from **ClearHead v0.6.0** (one shared pin in
+executable from **ClearHead v0.7.0** (one shared pin in
 `packages/clearhead/release.json`; TLS download, checksum before installation).
 Dev-pod/worker adoption is separate. Radicale listens **only on loopback** with
 owner-only access. Data: `/srv/storage/radicale`, `/srv/storage/clearhead` and
 `/srv/storage/vdirsyncer`. The system `vdirsyncer.service` runs as **dab**:
-transport → `clearhead sync calendar` → transport. Only ClearHead exit 2 becomes
+commit leftovers → pull the local Git hub → transport → `clearhead sync calendar`
+→ transport → commit changes → push. The hub is `/srv/storage/clearhead.git`;
+Git replaces Syncthing for this workspace (do not pair that folder). Pull conflicts
+abort the merge before calendar work and name the files in the journal. A raced,
+non-fast-forward push warns and waits for the next cycle; other Git errors fail.
+Commits use the fixed Tiny-server calendar sync identity and
+`chore(calendar): sync tiny-server workspace`. Every Git call supplies the
+ClearHead actions merge driver; tracked `.gitattributes` selects it. No Git config
+or credentials need writes under dab's read-only home. Only ClearHead exit 2 becomes
 a journal warning with successful continuation; transport errors remain failures.
 No forced winner or unattended discovery. Both services reuse the storage and
 configuration gates; mount loss stops Radicale. The five-minute persistent system
@@ -24,6 +32,51 @@ for production); **not** `--user`, plaintext unit environment or passwords on ar
 Changing either credential requires restarting its service. Manual discovery uses
 a transient **system** unit with `User=dab` and the same credential, as below.
 
+### Git workspace hub (fresh install, before accepting sync)
+
+On the **target**, first verify the mirror is mounted. These are fresh-path
+commands, not a migration: preserve any existing workspace/history and hub; never
+clone over them. Do not run Syncthing against the Git workspace.
+
+```bash
+set -e
+mountpoint -q /srv/storage
+test ! -e /srv/storage/clearhead.git
+sudo install -d -o dab -g dab -m 0700 /srv/storage/clearhead.git
+sudo -u dab git init --bare -b main /srv/storage/clearhead.git
+```
+
+From a **device's existing workspace**, tracked `.gitattributes` must include
+`*.actions merge=clearhead-actions`. Tracked `.gitignore` must exclude per-device
+state: `.clearhead.lock`, `config.local.json` and `/sync/`. Preserve existing ignore
+rules, add any missing entries and commit them **before** pushing history over SSH;
+no GitHub token is needed. These rules do not untrack already committed state:
+if any is tracked, remove it from the index (not the working tree) before pushing.
+
+```bash
+for pattern in .clearhead.lock config.local.json /sync/; do
+    grep -qxF "$pattern" .gitignore 2>/dev/null || printf '%s\n' "$pattern" >> .gitignore
+done
+git add .gitattributes .gitignore
+git diff --cached --quiet -- .gitattributes .gitignore ||
+    git commit -m 'chore(clearhead): ignore per-device workspace state' -- .gitattributes .gitignore
+git remote add hub dab@tiny-server:/srv/storage/clearhead.git
+git push hub HEAD:main
+```
+
+Back on the **target**, as dab, clone only to an absent path:
+
+```bash
+set -e
+test ! -e /srv/storage/clearhead
+sudo install -d -o dab -g dab -m 0700 /srv/storage/clearhead
+(umask 077; git clone /srv/storage/clearhead.git /srv/storage/clearhead)
+```
+
+Install/review dab's ClearHead config as above. Keep the hub and working copy on
+the mirror, owned by dab; both are writable paths in the system sync unit. The
+cycle refuses a non-Git workspace rather than initializing one automatically.
+
 After configuring and reviewing Radicale's storage, loopback policy and sealed
 credential, deliberately accept it on the target:
 `sudo install -D -m644 /dev/null /etc/personal-os/configured/radicale`.
@@ -35,9 +88,10 @@ These files persist across reboot/image updates; no image or dotfiles operation
 creates them. `%N` omits the type suffix, so the vdirsyncer service and timer share
 acceptance (as do same-named user units; keep those disabled). See
 [acceptance/revocation semantics](../README.md#access-and-services).
-Acceptance does not enable the timer: real-data switch-on still waits for a
-ClearHead release fixing `one-off-dup`, a pin update and manual acceptance of a
-cycle. Review moved/empty vdirs carefully. Syncthing, Google, phone exposure,
+Acceptance does not enable the timer: real-data switch-on still requires manual
+acceptance of a cycle with the pinned release. v0.7.0 replaces the old v0.6.0
+`one-off-dup` baseline below; do not infer a new VM pass from that older receipt.
+Review moved/empty vdirs carefully. Google, phone exposure,
 backups and installation are separate. OS rollback does not restore mutable data.
 
 ## 1. Build and boot on the host, never in the worker sandbox
@@ -88,7 +142,11 @@ for unit in radicale.service vdirsyncer.service; do
 done
 ! systemctl is-enabled --quiet vdirsyncer.timer
 install -d -m700 -o radicale -g radicale /srv/storage/radicale
-install -d -m700 -o dab -g dab /srv/storage/clearhead /srv/storage/vdirsyncer
+install -d -m700 -o dab -g dab /srv/storage/clearhead.git /srv/storage/vdirsyncer /srv/storage/calendar-peer
+sudo -u dab git init --bare -b main /srv/storage/clearhead.git
+test ! -e /srv/storage/clearhead
+install -d -m700 -o dab -g dab /srv/storage/clearhead
+sudo -u dab sh -c 'umask 077; git clone /srv/storage/clearhead.git /srv/storage/clearhead'
 install -d -m700 -o dab -g dab /home/dab/.config/clearhead /run/calendar-test
 test ! -e /home/dab/.config/clearhead/config.json
 install -m600 -o dab -g dab /usr/share/personal-os/clearhead.json /home/dab/.config/clearhead/config.json
@@ -113,10 +171,12 @@ ss -ltn | grep ':5232'  # only 127.0.0.1 and ::1, never wildcard/tailnet
 SH
 ```
 
-Seed as dab. Verified against v0.6.0 in the host VM (2026-12-01). v0.6.0 calls
+Seed as dab in the disposable Git clone. The calendar commands were verified
+against v0.6.0 in the host VM (2026-12-01), not this Git-enabled image. v0.6.0 calls
 the recurring item a **Plan**, not a Habit. Known ClearHead bug (platform
 `=one-off-dup`): the next sync adds a second copy of the one-off Action, with a
-derived id. Expect it here; it blocks `=services-calendar`, not this rehearsal.
+derived id. v0.7.0 is now pinned; check that the one-off stays unique rather than
+accepting the old duplicate as evidence of success.
 
 ```bash
 guest 'bash -se' <<'SH'
@@ -129,6 +189,11 @@ ch add plan 'Weekly rehearsal' --charter rehearsal --scheduled-at 2027-01-04T09:
 ch add action 'One-off rehearsal' --charter rehearsal --scheduled-at 2027-01-05T09:00:00Z
 ch debug | grep -E '"(data_dir|resolution)"'  # /srv/storage/clearhead, "config"
 ch sync calendar
+printf '*.actions merge=clearhead-actions\n' > .gitattributes
+printf '.clearhead.lock\nconfig.local.json\n/sync/\n' >> .gitignore
+git add --all
+git -c user.name='Synthetic device' -c user.email=device@example.invalid commit -m 'chore(test): seed calendar workspace'
+git push -u origin main
 SH
 # Interactive collection approval; never put discover in the timer.
 ssh -t "${ssh_opts[@]}" dab@127.0.0.1 \
@@ -136,9 +201,30 @@ ssh -t "${ssh_opts[@]}" dab@127.0.0.1 \
 guest 'sudo -n systemctl start vdirsyncer.service && test "$(systemctl show -p Result --value vdirsyncer.service)" = success'
 ```
 
-## 3. Round trip, conflicts and timer
+## 3. Git hub, round trip, conflicts and timer
 
-v0.6.0 reconciles dates, not titles, so every edit below moves DTSTART. Use curl
+After the first service run above, prove a synthetic device edit is pulled, and
+that the cycle pushes calendar changes with no writes under home:
+
+```bash
+guest 'bash -se' <<'SH'
+set -eu
+git clone /srv/storage/clearhead.git /srv/storage/calendar-peer
+cd /srv/storage/calendar-peer
+printf 'synthetic device edit\n' > git-rehearsal.txt
+git add --all
+git -c user.name='Synthetic device' -c user.email=device@example.invalid commit -m 'chore(test): device edit'
+git push origin main
+sudo -n systemctl start vdirsyncer.service
+test "$(systemctl show -p Result --value vdirsyncer.service)" = success
+grep -qx 'synthetic device edit' /srv/storage/clearhead/git-rehearsal.txt
+test -z "$(git -C /srv/storage/clearhead status --porcelain)"
+test "$(git -C /srv/storage/clearhead rev-parse HEAD)" = "$(git --git-dir=/srv/storage/clearhead.git rev-parse main)"
+test "$(systemctl show -p ProtectHome --value vdirsyncer.service)" = read-only
+SH
+```
+
+v0.6.0 reconciled dates, not titles, so every edit below moves DTSTART. Use curl
 against the CalDAV resources, never Radicale's files, and never real data.
 
 ```bash
@@ -154,6 +240,10 @@ ch add action 'Pushed rehearsal' --charter rehearsal --scheduled-at 2027-01-09T0
 run
 cal -X REPORT -H 'Depth: 1' -H 'Content-Type: application/xml' --data '<c:calendar-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav"><d:prop><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR"/></c:filter></c:calendar-query>' \
   http://127.0.0.1:5232/dab/rehearsal/ | grep -q 'SUMMARY:Pushed rehearsal'
+# The cycle committed and pushed the calendar edit to the hub.
+test -z "$(git status --porcelain)"
+test "$(git rev-parse HEAD)" = "$(git --git-dir=/srv/storage/clearhead.git rev-parse main)"
+git --git-dir=/srv/storage/clearhead.git log -1 --format='%an <%ae> %s' | grep 'Tiny-server calendar sync <calendar-sync@tiny-server> chore(calendar):'
 # Pull: move the original one-off in Radicale.
 id=$(grep -l 'SUMMARY:One-off rehearsal' plans/rehearsal/*.ics | head -1 | xargs basename -s .ics)
 grep -q "#$id" charters/rehearsal.actions
