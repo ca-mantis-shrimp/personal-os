@@ -1,0 +1,10 @@
+# review 20261206-045803/2: land after fixes by claude-opus-5-5
+mkosi.profiles/mini-server/mkosi.extra/usr/libexec/personal-os-calendar-sync:49: should-fix: 2#1 No guard against an unfinished merge (MERGE_HEAD) before the leftover snapshot; if the conflict listing or merge --abort fails, the next cycle's add --all/commit finishes the merge with conflict markers and pushes it — Parent =workspace-git requires that an unresolved merge never commits conflict markers; this path would spread them to every device via the hub
+docs/services-sync.md:49: should-fix: 2#2 Hub install and VM seed require only .gitattributes, not the .gitignore for per-device state (.clearhead.lock, config.local.json, /sync) required by =workspace-git — The cycle stages everything, so tiny-server would commit and push its per-device ClearHead state to all devices
+mkosi.profiles/mini-server/mkosi.extra/usr/libexec/personal-os-calendar-sync:56: nit: 2#3 Conflicted file list printed with !r repr, giving literal \n in the journal line — Harder to read; joining with spaces is clearer
+mkosi.profiles/mini-server/mkosi.extra/usr/lib/systemd/system/vdirsyncer.service:22: nit: 2#4 ReadWritePaths on a missing /srv/storage/clearhead.git fails namespace setup before the script's clear refusal message — Less clear failure on installs where the hub was not yet created; consistent with existing paths, so minor
+# fix 20261206-045803/3 by gpt-6.1-sol, answering review 2
+fixed: 2#1
+fixed: 2#2
+fixed: 2#3
+fixed: 2#4
