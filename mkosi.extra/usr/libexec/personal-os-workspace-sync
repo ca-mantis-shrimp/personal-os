@@ -1,0 +1,163 @@
+#!/usr/bin/python3
+"""Snapshot → merge from origin → push, shared by services and device timers."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import socket
+import subprocess
+
+
+# Deliberately narrow, whole-diagnostic matches from stock Git/OpenSSH in C locale.
+# Auth, missing repositories, ref/lock errors and unknown diagnostics stay errors.
+# OpenSSH ends its diagnostic with CRLF; Git's following advice uses LF.
+# Also accept LF after subprocess text-mode newline normalization.
+SSH_ADVICE = (r"\r?\nfatal: Could not read from remote repository\.\n\n"
+              r"Please make sure you have the correct access rights\n"
+              r"and the repository exists\.\n?")
+SSH_CONNECTION = (r"ssh: (?:connect to host \S+ port [0-9]+: "
+                  r"(?:No route to host|Network is unreachable|Connection refused|"
+                  r"Connection timed out|Operation timed out)|"
+                  r"Could not resolve hostname \S+: "
+                  r"(?:Name or service not known|Temporary failure in name resolution))")
+HTTP_CONNECTION = (r"fatal: unable to access 'https?://[^'\n]+': "
+                   r"(?:Could not resolve host: \S+|"
+                   r"Failed to connect to \S+ port [0-9]+(?: after [0-9]+ ms)?: "
+                   r"Could not connect to server)\n?")
+
+
+def unreachable(result):
+    # pull maps a failed fetch to 1; standalone fetch and push use 128.
+    return (result.returncode in (1, 128) and not result.stdout.strip() and
+            (re.fullmatch(SSH_CONNECTION + SSH_ADVICE, result.stderr) is not None or
+             re.fullmatch(HTTP_CONNECTION, result.stderr) is not None))
+
+
+def git_error(operation, result):
+    print(f"<3>Git {operation} failed (exit {result.returncode}): {result.stderr.strip()}",
+          flush=True)
+    # 75 is reserved for a positively identified unreachable hub, not Git errors.
+    return result.returncode if result.returncode not in (0, 75) else 1
+
+
+class WorkspaceSync:
+    def __init__(self, args, clearhead):
+        self.args = args
+        # Command-scoped settings need no config writes, including under $HOME.
+        self.command = ["/usr/bin/git", "-C", args.workspace, "-c",
+                        f"merge.clearhead-actions.driver={shlex.quote(clearhead)} merge-actions %O %A %B"]
+        for key, value in (("user.name", args.name), ("user.email", args.email)):
+            if value is not None:
+                self.command += ["-c", f"{key}={value}"]
+
+    def git(self, *args):
+        return subprocess.run(self.command + list(args), check=False, capture_output=True,
+                              text=True, env={**os.environ, "LC_ALL": "C",
+                                              "GIT_TERMINAL_PROMPT": "0"})
+
+    def safe(self):
+        result = self.git("rev-parse", "--is-inside-work-tree")
+        if result.returncode or result.stdout.strip() != "true":
+            print(f"<3>{self.args.workspace} must be a git work tree; workspace sync refused", flush=True)
+            return False
+        for state in ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD",
+                      "REVERT_HEAD", "sequencer"):
+            result = self.git("rev-parse", "--git-path", state)
+            if result.returncode or not result.stdout.strip():
+                git_error(f"{state} check", result)
+                return False
+            path = Path(self.args.workspace) / result.stdout.strip()
+            if path.exists():
+                label = "unfinished merge" if state == "MERGE_HEAD" else state
+                print(f"<3>Git {label}; workspace sync refused; operator review required", flush=True)
+                return False
+        result = self.git("ls-files", "--unmerged", "-z")
+        if result.returncode:
+            git_error("unmerged index check", result)
+            return False
+        if result.stdout:
+            print("<3>Git unmerged index; workspace sync refused; operator review required", flush=True)
+            return False
+        result = self.git("symbolic-ref", "--quiet", "HEAD")
+        if result.returncode:
+            git_error("attached HEAD check (detached HEAD refused)", result)
+            return False
+        return True
+
+    def snapshot(self):
+        result = self.git("add", "--all")
+        if result.returncode:
+            return git_error("add", result)
+        result = self.git("diff", "--cached", "--quiet")
+        if result.returncode == 0:
+            return 0
+        if result.returncode != 1:
+            return git_error("diff", result)
+        result = self.git("commit", "-m", self.args.message)
+        return git_error("commit", result) if result.returncode else 0
+
+    def offline(self):
+        print("<5>Git hub unreachable; local commits retained for the next run", flush=True)
+        # A server caller must distinguish deferred sync from a completed pull.
+        return 75 if self.args.require_remote else 0
+
+    def run(self):
+        if not self.safe():
+            return 1
+        status = self.snapshot()
+        if status:
+            return status
+        result = self.git("pull", "--no-rebase", "--no-edit", "origin")
+        if result.returncode:
+            if unreachable(result):
+                return self.offline()
+            conflicts = self.git("diff", "--name-only", "--diff-filter=U")
+            if conflicts.returncode:
+                return git_error("conflict listing after pull", conflicts)
+            if conflicts.stdout.strip():
+                names = " ".join(conflicts.stdout.splitlines())
+                print(f"<3>Git pull conflicts; workspace sync refused: {names}", flush=True)
+                aborted = self.git("merge", "--abort")
+                if aborted.returncode:
+                    return git_error("merge --abort", aborted)
+            return git_error("pull", result)
+        result = self.git("push", "--porcelain", "origin", "HEAD")
+        if result.returncode:
+            rejected = [line.split("\t") for line in result.stdout.splitlines()
+                        if line.startswith("!\t")]
+            if rejected and all(len(fields) == 3 and fields[2] in (
+                    "[rejected] (non-fast-forward)", "[rejected] (fetch first)")
+                    for fields in rejected):
+                print("<4>Git push rejected (non-fast-forward); next cycle will merge the hub", flush=True)
+                return 0
+            if unreachable(result):
+                return self.offline()
+            return git_error("push", result)
+        return 0
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("workspace")
+    parser.add_argument("--clearhead", help="merge driver executable (default: clearhead on PATH)")
+    parser.add_argument("--name", help="commit author/committer name (default: Git config)")
+    parser.add_argument("--email", help="commit author/committer email (default: Git config)")
+    parser.add_argument("--message", default=f"chore(workspace): sync {socket.gethostname()}")
+    parser.add_argument("--require-remote", action="store_true",
+                        help="exit 75 rather than 0 when the hub cannot be reached")
+    args = parser.parse_args(argv)
+    clearhead = args.clearhead or shutil.which("clearhead")
+    if not clearhead:
+        print("<3>clearhead not found on PATH; workspace sync refused", flush=True)
+        return 1
+    try:
+        return WorkspaceSync(args, clearhead).run()
+    except OSError as error:
+        print(f"<3>Workspace sync failed: {error}", flush=True)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

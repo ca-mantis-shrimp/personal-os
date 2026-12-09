@@ -139,162 +139,56 @@ class SyncConfigTests(unittest.TestCase):
                          "/srv/storage/clearhead")
 
 
-# Every invocation supplies the driver and identity without writing git config
-# (ProtectHome=read-only). The workspace's .gitattributes selects the driver.
-GIT = ["/usr/bin/git", "-C", "/srv/storage/clearhead",
-       "-c", "merge.clearhead-actions.driver=/usr/bin/clearhead merge-actions %O %A %B",
-       "-c", "user.name=Tiny-server calendar sync",
-       "-c", "user.email=calendar-sync@tiny-server"]
+WORKSPACE_SYNC = ROOT / "mkosi.extra/usr/libexec/personal-os-workspace-sync"
 COMMIT = ["commit", "-m", "chore(calendar): sync tiny-server workspace"]
-
-
-def git_step(*args, status=0, stdout="", stderr=""):
-    return (GIT + list(args), status, stdout, stderr)
+SYNC_COMMAND = ["/usr/libexec/personal-os-workspace-sync", "/srv/storage/clearhead",
+                "--clearhead", "/usr/bin/clearhead", "--name", "Tiny-server calendar sync",
+                "--email", "calendar-sync@tiny-server", "--message", COMMIT[-1],
+                "--require-remote"]
 
 
 class CycleTests(unittest.TestCase):
     def setUp(self):
         self.cycle = load(CYCLE, "calendar_cycle")
-        self.probe = [git_step("rev-parse", "--is-inside-work-tree", stdout="true\n"),
-                      git_step("rev-parse", "--verify", "--quiet", "MERGE_HEAD", status=1)]
-        self.clean = [git_step("add", "--all"), git_step("diff", "--cached", "--quiet")]
-        self.dirty = [git_step("add", "--all"),
-                      git_step("diff", "--cached", "--quiet", status=1), git_step(*COMMIT)]
-        self.pull = [git_step("pull", "--no-rebase", "--no-edit", "origin")]
-        self.calendar = [(VDIR, 0, "", ""), (CLEARHEAD, 0, "", ""), (VDIR, 0, "", "")]
-        self.push = [git_step("push", "--porcelain", "origin", "HEAD")]
 
-    def run_cycle(self, steps):
-        pending = iter(steps)
+    def run_cycle(self, statuses):
+        commands = []
         def run(command, **kwargs):
-            expected, status, stdout, stderr = next(pending)
-            self.assertEqual(command, expected)
-            if command[0] == "/usr/bin/git":
-                self.assertEqual(kwargs["env"]["LC_ALL"], "C")
-                self.assertEqual(kwargs["env"]["GIT_TERMINAL_PROMPT"], "0")
-            return subprocess.CompletedProcess(command, status, stdout, stderr)
+            commands.append(command)
+            return subprocess.CompletedProcess(command, statuses[len(commands) - 1])
         with patch.object(self.cycle.subprocess, "run", side_effect=run), patch("builtins.print") as log:
-            result = self.cycle.main()
-        self.assertEqual(list(pending), [], "cycle stopped before expected commands")
-        return result, [call.args[0] for call in log.call_args_list]
+            status = self.cycle.main()
+        return status, commands, [call.args[0] for call in log.call_args_list]
 
-    def test_leftovers_committed_before_pull_then_calendar_committed_and_pushed(self):
-        result, log = self.run_cycle(self.probe + self.dirty + self.pull +
-                                     self.calendar + self.dirty + self.push)
-        self.assertEqual(result, 0)
-        self.assertEqual(log, [])
+    def test_sync_wraps_unchanged_calendar_with_fixed_identity(self):
+        status, commands, log = self.run_cycle([0, 0, 0, 0, 0])
+        self.assertEqual((status, log), (0, []))
+        self.assertEqual(commands, [SYNC_COMMAND, VDIR, CLEARHEAD, VDIR, SYNC_COMMAND])
 
-    def test_clean_cycle_does_not_commit_but_still_pushes_previous_commits(self):
-        result, log = self.run_cycle(self.probe + self.clean + self.pull +
-                                     self.calendar + self.clean + self.push)
-        self.assertEqual(result, 0)
-        self.assertEqual(log, [])
+    def test_either_sync_failure_stops_cycle(self):
+        for statuses in ([1], [0, 0, 0, 0, 128]):
+            status, commands, _ = self.run_cycle(statuses)
+            self.assertEqual(status, statuses[-1])
+            self.assertEqual(len(commands), len(statuses))
 
-    def test_non_worktree_refused_before_staging_or_calendar(self):
-        for status, stdout in ((128, ""), (0, "false\n")):
-            with self.subTest(status=status):
-                result, log = self.run_cycle([
-                    git_step("rev-parse", "--is-inside-work-tree", status=status, stdout=stdout)])
-                self.assertNotEqual(result, 0)
-                self.assertTrue(any(line.startswith("<3>") and "git work tree" in line and
-                                    "/srv/storage/clearhead" in line for line in log))
+    def test_offline_stops_calendar_with_warning_not_service_failure(self):
+        for statuses in ([75], [0, 0, 0, 0, 75]):
+            status, commands, log = self.run_cycle(statuses)
+            self.assertEqual(status, 0)
+            self.assertEqual(len(commands), len(statuses))
+            self.assertTrue(any(line.startswith("<4>") and "hub unreachable" in line for line in log))
 
-    def test_unfinished_merge_refused_before_staging_or_calendar(self):
-        result, log = self.run_cycle(self.probe[:1] + [
-            git_step("rev-parse", "--verify", "--quiet", "MERGE_HEAD", stdout="synthetic-head\n")])
-        self.assertNotEqual(result, 0)
-        self.assertTrue(any(line.startswith("<3>") and "unfinished merge" in line for line in log))
+    def test_calendar_conflict_warns_and_continues(self):
+        status, commands, log = self.run_cycle([0, 0, 2, 0, 0])
+        self.assertEqual(status, 0)
+        self.assertEqual(commands, [SYNC_COMMAND, VDIR, CLEARHEAD, VDIR, SYNC_COMMAND])
+        self.assertTrue(any(line.startswith("<4>") and "calendar conflicts" in line for line in log))
 
-    def test_merge_probe_error_refused_before_staging_or_calendar(self):
-        result, log = self.run_cycle(self.probe[:1] + [
-            git_step("rev-parse", "--verify", "--quiet", "MERGE_HEAD", status=128)])
-        self.assertNotEqual(result, 0)
-        self.assertTrue(any(line.startswith("<3>") for line in log))
-
-    def test_staging_diff_and_commit_failures_stop_at_either_checkpoint(self):
-        for prefix in (self.probe, self.probe + self.clean + self.pull + self.calendar):
-            for steps in (
-                [git_step("add", "--all", status=128)],
-                [git_step("add", "--all"), git_step("diff", "--cached", "--quiet", status=128)],
-                self.dirty[:-1] + [git_step(*COMMIT, status=1)],
-            ):
-                with self.subTest(prefix=len(prefix), steps=steps):
-                    result, log = self.run_cycle(prefix + steps)
-                    self.assertNotEqual(result, 0)
-                    self.assertTrue(any(line.startswith("<3>") for line in log))
-
-    def test_pull_conflict_names_files_before_aborting_and_never_runs_calendar(self):
-        steps = self.probe + self.dirty + [
-            git_step("pull", "--no-rebase", "--no-edit", "origin", status=1),
-            git_step("diff", "--name-only", "--diff-filter=U", stdout="charters/a.actions\nnotes.txt\n"),
-            git_step("merge", "--abort"),
-        ]
-        result, log = self.run_cycle(steps)
-        self.assertNotEqual(result, 0)
-        self.assertIn("<3>Git pull conflicts; calendar cycle refused: charters/a.actions notes.txt",
-                      log)
-
-    def test_failed_abort_is_an_error_too(self):
-        result, log = self.run_cycle(self.probe + self.clean + [
-            git_step("pull", "--no-rebase", "--no-edit", "origin", status=1),
-            git_step("diff", "--name-only", "--diff-filter=U", stdout="notes.txt\n"),
-            git_step("merge", "--abort", status=128),
-        ])
-        self.assertNotEqual(result, 0)
-        self.assertTrue(any(line.startswith("<3>") and "abort" in line for line in log))
-
-    def test_pull_failure_without_conflicts_does_not_abort_or_run_calendar(self):
-        for diff_status in (0, 128):
-            with self.subTest(diff_status=diff_status):
-                result, log = self.run_cycle(self.probe + self.clean + [
-                    git_step("pull", "--no-rebase", "--no-edit", "origin", status=128),
-                    git_step("diff", "--name-only", "--diff-filter=U", status=diff_status),
-                ])
-                self.assertNotEqual(result, 0)
-                self.assertTrue(any(line.startswith("<3>") and "pull" in line for line in log))
-
-    def test_calendar_conflict_warns_and_still_sends_commits_and_pushes(self):
-        calendar = [(VDIR, 0, "", ""), (CLEARHEAD, 2, "", ""), (VDIR, 0, "", "")]
-        result, log = self.run_cycle(self.probe + self.clean + self.pull + calendar +
-                                     self.dirty + self.push)
-        self.assertEqual(result, 0)
-        self.assertTrue(any(line.startswith("<4>") and "conflict" in line for line in log))
-
-    def test_calendar_and_transport_failures_stop_before_commit_or_push(self):
-        for stages in ([(VDIR, 2, "", "")],
-                       [(VDIR, 0, "", ""), (CLEARHEAD, 1, "", "")],
-                       [(VDIR, 0, "", ""), (CLEARHEAD, 0, "", ""), (VDIR, 2, "", "")],
-                       [(VDIR, 0, "", ""), (CLEARHEAD, 2, "", ""), (VDIR, 3, "", "")]):
-            with self.subTest(stages=stages):
-                result, _ = self.run_cycle(self.probe + self.clean + self.pull + stages)
-                self.assertEqual(result, stages[-1][1])
-
-    def test_only_non_fast_forward_push_rejections_are_warnings(self):
-        for reason in ("non-fast-forward", "fetch first"):
-            with self.subTest(reason=reason):
-                result, log = self.run_cycle(self.probe + self.clean + self.pull +
-                    self.calendar + self.dirty + [git_step(
-                        "push", "--porcelain", "origin", "HEAD", status=1,
-                        stdout=f"To /srv/storage/clearhead.git\n!\tHEAD:refs/heads/main\t[rejected] ({reason})\nDone\n")])
-                self.assertEqual(result, 0)
-                self.assertTrue(any(line.startswith("<4>") and "next cycle" in line for line in log))
-
-    def test_other_push_errors_are_not_swallowed(self):
-        for stdout, stderr in (
-            ("", "fatal: '/srv/storage/clearhead.git' does not appear to be a git repository"),
-            ("!\tHEAD:refs/heads/main\t[remote rejected] (pre-receive hook declined)\n", ""),
-            ("!\tHEAD:refs/heads/main\t[remote rejected] (permission denied)\n", ""),
-            ("", "error: non-fast-forward text in an unrelated failure"),
-            ("!\tHEAD:refs/heads/main\t[rejected] (fetch first)\n"
-             "!\tHEAD:refs/heads/other\t[remote rejected] (hook declined)\n", ""),
-        ):
-            with self.subTest(stdout=stdout, stderr=stderr):
-                result, log = self.run_cycle(self.probe + self.clean + self.pull +
-                    self.calendar + self.dirty + [git_step(
-                        "push", "--porcelain", "origin", "HEAD", status=1,
-                        stdout=stdout, stderr=stderr)])
-                self.assertNotEqual(result, 0)
-                self.assertTrue(any(line.startswith("<3>") and "push" in line for line in log))
+    def test_transport_and_other_calendar_errors_stay_errors(self):
+        for statuses in ([0, 2], [0, 0, 1], [0, 0, 0, 2], [0, 0, 2, 3]):
+            status, commands, _ = self.run_cycle(statuses)
+            self.assertEqual(status, statuses[-1])
+            self.assertEqual(len(commands), len(statuses))
 
 
 class GitCycleIntegrationTests(unittest.TestCase):
@@ -341,10 +235,15 @@ class GitCycleIntegrationTests(unittest.TestCase):
             calendar.append(command)
             calendar_step(command)
             return subprocess.CompletedProcess(command, 0)
-        prefix = GIT.copy()
-        prefix[2] = str(self.work)
-        with patch.object(self.cycle, "GIT", prefix), patch.dict(os.environ, self.env), \
-                patch.object(self.cycle.subprocess, "run", side_effect=run), patch("builtins.print") as log:
+        workspace_sync = load(WORKSPACE_SYNC, "calendar_workspace_sync")
+        def dispatch(command, **kwargs):
+            if command[0] == SYNC_COMMAND[0]:
+                return subprocess.CompletedProcess(command, workspace_sync.main(command[1:]))
+            return run(command, **kwargs)
+        sync_command = SYNC_COMMAND.copy()
+        sync_command[1] = str(self.work)
+        with patch.object(self.cycle, "WORKSPACE_SYNC", sync_command), patch.dict(os.environ, self.env), \
+                patch.object(self.cycle.subprocess, "run", side_effect=dispatch), patch("builtins.print") as log:
             status = self.cycle.main()
         self.assertEqual(list(self.home.iterdir()), [], "cycle must not write in dab's home")
         return status, calendar, [call.args[0] for call in log.call_args_list]
@@ -451,7 +350,7 @@ class GitCycleIntegrationTests(unittest.TestCase):
         commands = "\n".join(line for line in seed.splitlines() if line.startswith("printf "))
         self.assert_documented_setup_ignores_device_state(commands)
 
-    def test_real_push_race_warns_then_next_cycle_merges_and_pushes(self):
+    def test_real_push_race_is_merged_by_final_sync(self):
         def calendar_step(command):
             if command == CLEARHEAD:
                 (self.work / "calendar.txt").write_text("calendar edit\n")
@@ -459,9 +358,9 @@ class GitCycleIntegrationTests(unittest.TestCase):
                 self.commit_peer()
         status, _, log = self.run_cycle(calendar_step)
         self.assertEqual(status, 0)
-        self.assertTrue(any(line.startswith("<4>") and "next cycle" in line for line in log))
-        status, _, log = self.run_cycle()
-        self.assertEqual((status, log), (0, []))
+        # The final shared sync pulls again before pushing; this race now merges
+        # in the same cycle instead of waiting for the next timer firing.
+        self.assertEqual(log, [])
         self.assertEqual(self.git(self.hub, "show", "main:calendar.txt"), "calendar edit\n")
         self.assertEqual(self.git(self.hub, "show", "main:device.txt"), "concurrent device edit\n")
 

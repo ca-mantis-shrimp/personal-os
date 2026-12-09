@@ -1,73 +1,28 @@
 #!/usr/bin/python3
 """Git hub → calendar round trip → Git hub. Discovery stays an operator action."""
-import os
 import subprocess
 
-GIT = ["/usr/bin/git", "-C", "/srv/storage/clearhead",
-       "-c", "merge.clearhead-actions.driver=/usr/bin/clearhead merge-actions %O %A %B",
-       "-c", "user.name=Tiny-server calendar sync",
-       "-c", "user.email=calendar-sync@tiny-server"]
-
+WORKSPACE_SYNC = ["/usr/libexec/personal-os-workspace-sync", "/srv/storage/clearhead",
+                  "--clearhead", "/usr/bin/clearhead", "--name", "Tiny-server calendar sync",
+                  "--email", "calendar-sync@tiny-server", "--message",
+                  "chore(calendar): sync tiny-server workspace", "--require-remote"]
 VDIRSYNCER = ["/usr/bin/vdirsyncer", "--config=/usr/share/personal-os/vdirsyncer.conf",
               "sync", "plans"]
 CLEARHEAD = ["/usr/bin/clearhead", "--config=/home/dab/.config/clearhead/config.json",
              "sync", "calendar"]
 
 
-def git(*args):
-    # Command-scoped settings need no writes to dab's read-only home/config.
-    return subprocess.run(GIT + list(args), check=False, capture_output=True, text=True,
-                          env={**os.environ, "LC_ALL": "C", "GIT_TERMINAL_PROMPT": "0"})
-
-
-def git_error(operation, result):
-    print(f"<3>Git {operation} failed (exit {result.returncode}): {result.stderr.strip()}",
-          flush=True)
-    return result.returncode or 1
-
-
-def snapshot():
-    result = git("add", "--all")
-    if result.returncode:
-        return git_error("add", result)
-    result = git("diff", "--cached", "--quiet")
-    if result.returncode == 0:
-        return 0
-    if result.returncode != 1:
-        return git_error("diff", result)
-    result = git("commit", "-m", "chore(calendar): sync tiny-server workspace")
-    return git_error("commit", result) if result.returncode else 0
+def sync_workspace():
+    status = subprocess.run(WORKSPACE_SYNC, check=False).returncode
+    if status == 75:
+        print("<4>Git hub unreachable; calendar cycle deferred until the next run", flush=True)
+    return status
 
 
 def main():
-    result = git("rev-parse", "--is-inside-work-tree")
-    if result.returncode or result.stdout.strip() != "true":
-        print("<3>/srv/storage/clearhead must be a git work tree; calendar cycle refused",
-              flush=True)
-        return result.returncode or 1
-    # A failed conflict listing or abort can leave a merge across timer cycles.
-    # Never let add --all resolve its unmerged index by staging conflict markers.
-    result = git("rev-parse", "--verify", "--quiet", "MERGE_HEAD")
-    if result.returncode == 0:
-        print("<3>Git unfinished merge; calendar cycle refused; operator review required",
-              flush=True)
-        return 1
-    if result.returncode != 1:
-        return git_error("MERGE_HEAD check", result)
-    # Preserve changes from an earlier failed calendar/push cycle before merging.
-    status = snapshot()
+    status = sync_workspace()
     if status:
-        return status
-    result = git("pull", "--no-rebase", "--no-edit", "origin")
-    if result.returncode:
-        conflicts = git("diff", "--name-only", "--diff-filter=U")
-        if not conflicts.returncode and conflicts.stdout.strip():
-            names = " ".join(conflicts.stdout.splitlines())
-            print(f"<3>Git pull conflicts; calendar cycle refused: {names}", flush=True)
-            aborted = git("merge", "--abort")
-            if aborted.returncode:
-                return git_error("merge --abort", aborted)
-        return git_error("pull", result)
+        return 0 if status == 75 else status
     status = subprocess.run(VDIRSYNCER, check=False).returncode
     if status:
         return status
@@ -80,23 +35,8 @@ def main():
     status = subprocess.run(VDIRSYNCER, check=False).returncode
     if status:
         return status
-    status = snapshot()
-    if status:
-        return status
-    result = git("push", "--porcelain", "origin", "HEAD")
-    if result.returncode:
-        # Porcelain ref-status lines are tab-separated; do not mistake remote
-        # hook/permission errors (or arbitrary stderr text) for a push race.
-        rejected = [line.split("\t") for line in result.stdout.splitlines()
-                    if line.startswith("!\t")]
-        if rejected and all(len(fields) == 3 and fields[2] in (
-                "[rejected] (non-fast-forward)", "[rejected] (fetch first)")
-                for fields in rejected):
-            print("<4>Git push rejected (non-fast-forward); next cycle will merge the hub",
-                  flush=True)
-            return 0
-        return git_error("push", result)
-    return 0
+    status = sync_workspace()
+    return 0 if status == 75 else status
 
 
 if __name__ == "__main__":
