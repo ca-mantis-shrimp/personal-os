@@ -6,15 +6,18 @@ executable from **ClearHead v0.7.0** (one shared pin in
 Dev-pod/worker adoption is separate. Radicale listens **only on loopback** with
 owner-only access. Data: `/srv/storage/radicale`, `/srv/storage/clearhead` and
 `/srv/storage/vdirsyncer`. The system `vdirsyncer.service` runs as **dab**:
-commit leftovers → pull the local Git hub → transport → `clearhead sync calendar`
-→ transport → commit changes → push. The hub is `/srv/storage/clearhead.git`;
+`personal-os-workspace-sync` → transport → `clearhead sync calendar` → transport
+→ `personal-os-workspace-sync`. Each workspace sync snapshots changes, pulls
+with a merge (never a rebase), then pushes. The hub is `/srv/storage/clearhead.git`;
 Git replaces Syncthing for this workspace (do not pair that folder). Pull conflicts
 abort the merge before calendar work and name the files in the journal. A raced,
 non-fast-forward push warns and waits for the next cycle; other Git errors fail.
 Commits use the fixed Tiny-server calendar sync identity and
 `chore(calendar): sync tiny-server workspace`. Every Git call supplies the
 ClearHead actions merge driver; tracked `.gitattributes` selects it. No Git config
-or credentials need writes under dab's read-only home. Only ClearHead exit 2 becomes
+or credentials need writes under dab's read-only home. An unreachable hub defers
+the cycle with a warning and success, before calendar work if the first sync
+cannot reach it; other Git errors still fail. Only ClearHead exit 2 becomes
 a journal warning with successful continuation; transport errors remain failures.
 No forced winner or unattended discovery. Both services reuse the storage and
 configuration gates; mount loss stops Radicale. The five-minute persistent system
@@ -93,6 +96,41 @@ acceptance of a cycle with the pinned release. v0.7.0 replaces the old v0.6.0
 `one-off-dup` baseline below; do not infer a new VM pass from that older receipt.
 Review moved/empty vdirs carefully. Google, phone exposure,
 backups and installation are separate. OS rollback does not restore mutable data.
+
+## Device workspace sync
+
+Run the same Python 3/stdlib helper against a device's workspace:
+
+```bash
+/usr/libexec/personal-os-workspace-sync /path/to/clearhead-workspace
+```
+
+On the desktop, chezmoi installs this file unchanged and owns its installed path
+and **user timer**; device units do not live in personal-os. Ensure that timer's
+PATH includes Git's SSH transport and `clearhead` (desktop: `~/.cargo/bin`), or
+pass `--clearhead /absolute/path/to/clearhead`. Each clone must use **origin** for
+`dab@tiny-server:/srv/storage/clearhead.git`, not just the `hub` seeding remote
+above. Review `git remote -v` before deliberately adding/changing origin; preserve
+any previous remote/history. Keep the tracked attributes/ignore rules above.
+
+Before staging anything, the command refuses an unfinished merge, rebase/am,
+cherry-pick/revert (including sequencer state), unmerged index or detached HEAD.
+It snapshots all non-ignored changes, pulls `--no-rebase --no-edit origin`, then
+pushes. Pull conflicts name the files and abort the merge; resolve deliberately.
+Commits use Git's configured identity and `chore(workspace): sync <hostname>`;
+`--name`, `--email` and `--message` override them without writing config. The
+server supplies its fixed calendar identity/message on **both** invocations.
+
+Exit 0 means completed sync **or deferred work**: `<5>` notice for a known SSH/
+HTTP connection failure, `<4>` warning for a porcelain non-fast-forward push
+rejection. Local commits remain for the next timer run. Only complete known
+connection diagnostics qualify as offline; authentication, missing repositories,
+ref/lock/merge errors and unknown failures stay nonzero with `<3>` error.
+With `--require-remote`, offline instead exits **75**; the calendar wrapper uses
+this to warn and stop without running calendar work against a stale workspace.
+Other errors remain nonzero (CLI usage: 2). Prefixes become journal priorities
+when the caller enables `SyslogLevelPrefix=yes`. No credentials, device timers
+or Git configuration are installed by the helper.
 
 ## 1. Build and boot on the host, never in the worker sandbox
 
