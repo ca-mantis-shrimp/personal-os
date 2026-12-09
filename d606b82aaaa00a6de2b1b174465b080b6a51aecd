@@ -1,0 +1,6 @@
+# fix 20261209-075607/3 by gpt-6.1-sol, answering review review.0yiyIU
+fixed: review.0yiyIU#1
+fixed: review.0yiyIU#2
+# review 20261209-075607/review.0yiyIU: land after fixes by claude-opus-5-5
+mkosi.extra/usr/libexec/personal-os-workspace-sync:15: blocking: review.0yiyIU#1 The SSH offline pattern only matches line feeds between OpenSSH's diagnostic and Git's 'fatal:' line. As far as I know from OpenSSH's source, it ends its own error lines with \r\n, so a real connection failure is not recognised as offline. The tests (SSH_OFFLINE and the fake ssh script) only use \n. — An offline or off-tailnet device logs <3> and exits nonzero on every timer run instead of a <5> notice and exit 0, which breaks brief point 3 for SSH, the only transport devices use.
+docs/services-sync.md:113: nit: review.0yiyIU#2 The device section asks for an origin remote but does not say the branch must track a branch on origin; the helper runs 'git pull origin' without naming a branch. — A fresh device clone without a tracking branch fails its first timer run with a Git usage error.
