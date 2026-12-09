@@ -113,6 +113,17 @@ pass `--clearhead /absolute/path/to/clearhead`. Each clone must use **origin** f
 above. Review `git remote -v` before deliberately adding/changing origin; preserve
 any previous remote/history. Keep the tracked attributes/ignore rules above.
 
+The checked-out branch must track the intended branch on **origin**: the helper
+runs `git pull origin` without a branch argument. After reviewing origin and the
+intended hub branch, fetch and set the upstream before enabling the timer (this
+example uses `main`; substitute the reviewed branch if different):
+
+```bash
+git fetch origin
+git branch --set-upstream-to=origin/main
+git rev-parse --abbrev-ref --symbolic-full-name '@{upstream}'  # must show origin/main
+```
+
 Before staging anything, the command refuses an unfinished merge, rebase/am,
 cherry-pick/revert (including sequencer state), unmerged index or detached HEAD.
 It snapshots all non-ignored changes, pulls `--no-rebase --no-edit origin`, then

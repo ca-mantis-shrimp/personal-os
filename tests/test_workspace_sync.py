@@ -224,6 +224,20 @@ class WorkspaceIntegrationTests(unittest.TestCase):
             ["Clone identity <clone@example.invalid>", f"chore(workspace): sync {socket.gethostname()}"])
         self.assertFalse((self.root / "empty-home").exists())
 
+    def test_documented_device_setup_establishes_origin_tracking_before_sync(self):
+        self.git(self.work, "config", "--remove-section", "branch.main")
+        self.assertNotEqual(self.run_sync(), 0, "pull origin needs a tracking branch")
+        device = (ROOT / "docs/services-sync.md").read_text().split(
+            "## Device workspace sync", 1)[1].split("## 1.", 1)[0]
+        commands = next((block.split("```", 1)[0] for block in device.split("```bash\n")[1:]
+                         if block.startswith("git fetch origin\n")), "")
+        self.assertTrue(commands, "device setup must document fetching and setting the upstream")
+        subprocess.run(["bash", "-ec", commands], cwd=self.work, env=self.env,
+                       capture_output=True, text=True, check=True)
+        self.assertEqual(self.git(self.work, "rev-parse", "--abbrev-ref", "@{upstream}").strip(),
+                         "origin/main")
+        self.assertEqual(self.run_sync(), 0)
+
     def test_real_pull_transport_failure_is_notice_but_auth_failure_is_error(self):
         self.git(self.work, "remote", "set-url", "origin", "dab@tiny-server:/srv/storage/clearhead.git")
         stub = self.root / "ssh"
