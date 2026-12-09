@@ -12,7 +12,9 @@ import subprocess
 
 # Deliberately narrow, whole-diagnostic matches from stock Git/OpenSSH in C locale.
 # Auth, missing repositories, ref/lock errors and unknown diagnostics stay errors.
-SSH_ADVICE = (r"\nfatal: Could not read from remote repository\.\n\n"
+# OpenSSH ends its diagnostic with CRLF; Git's following advice uses LF.
+# Also accept LF after subprocess text-mode newline normalization.
+SSH_ADVICE = (r"\r?\nfatal: Could not read from remote repository\.\n\n"
               r"Please make sure you have the correct access rights\n"
               r"and the repository exists\.\n?")
 SSH_CONNECTION = (r"ssh: (?:connect to host \S+ port [0-9]+: "

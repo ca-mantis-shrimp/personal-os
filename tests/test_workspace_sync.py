@@ -17,7 +17,8 @@ GIT = ["/usr/bin/git", "-C", WORK, "-c",
        "merge.clearhead-actions.driver=/usr/bin/clearhead merge-actions %O %A %B"]
 STATES = ("MERGE_HEAD", "rebase-merge", "rebase-apply", "CHERRY_PICK_HEAD",
           "REVERT_HEAD", "sequencer")
-SSH_OFFLINE = ("ssh: connect to host tiny-server port 22: No route to host\n"
+# Exact mixed line endings captured from OpenSSH + Git on the host.
+SSH_OFFLINE = ("ssh: connect to host 127.0.0.1 port 1: Connection refused\r\n"
                "fatal: Could not read from remote repository.\n\n"
                "Please make sure you have the correct access rights\n"
                "and the repository exists.\n")
@@ -144,8 +145,8 @@ class WorkspaceSyncTests(unittest.TestCase):
             step("diff", "--name-only", "--diff-filter=U", status=128)])
 
     def test_only_exact_connection_failures_are_offline_not_arbitrary_stderr(self):
-        offline = [SSH_OFFLINE,
-            SSH_OFFLINE.replace("connect to host tiny-server port 22: No route to host",
+        offline = [SSH_OFFLINE, SSH_OFFLINE.replace("\r\n", "\n"),
+            SSH_OFFLINE.replace("connect to host 127.0.0.1 port 1: Connection refused",
                                 "Could not resolve hostname tiny-server: Name or service not known"),
             "fatal: unable to access 'https://example.invalid/hub.git/': Could not resolve host: example.invalid\n"]
         for stderr in offline:
@@ -230,8 +231,12 @@ class WorkspaceIntegrationTests(unittest.TestCase):
         for diagnostic, expected in ((SSH_OFFLINE.splitlines()[0], 0),
                                      ("dab@tiny-server: Permission denied (publickey).", 1)):
             with self.subTest(diagnostic=diagnostic):
-                stub.write_text(f"#!/bin/sh\nprintf '%s\\n' {shlex.quote(diagnostic)} >&2\nexit 255\n")
+                stub.write_text(f"#!/bin/sh\nprintf '%s\\r\\n' {shlex.quote(diagnostic)} >&2\nexit 255\n")
                 stub.chmod(0o700)
+                if expected == 0:
+                    result = subprocess.run(["/usr/bin/git", "-C", str(self.work), "pull", "origin"],
+                        env={**self.env, "GIT_SSH": str(stub), "LC_ALL": "C"}, capture_output=True)
+                    self.assertEqual(result.stderr, SSH_OFFLINE.encode())
                 with patch.dict(os.environ, {**self.env, "GIT_SSH": str(stub)}), patch("builtins.print") as log:
                     status = self.sync.main([str(self.work), "--clearhead", "/usr/bin/clearhead"])
                 self.assertEqual(status, expected)
