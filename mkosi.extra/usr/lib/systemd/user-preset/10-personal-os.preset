@@ -12,7 +12,6 @@ disable podman-auto-update.timer
 disable podman-restart.service
 
 # Configuration-owned autostarts still have the profile's fail-closed drop-ins.
-disable neovim-server.service
 disable otelcol.service
 disable syncthing.service
 disable vdirsyncer.service

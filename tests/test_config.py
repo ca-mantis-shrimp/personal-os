@@ -187,7 +187,7 @@ class ServerConfigTests(unittest.TestCase):
 
     def test_workloads_have_fail_closed_startup_guards(self):
         overlay = ROOT / "mkosi.profiles/mini-server/mkosi.extra/usr/lib/systemd"
-        for unit in ("user/neovim-server.service", "user/otelcol.service",
+        for unit in ("user/otelcol.service",
                      "user/vdirsyncer.service", "user/vdirsyncer.timer", "user/syncthing.service",
                      "system/radicale.service", "system/syncthing@.service"):
             dropin = overlay / (unit + ".d/10-configuration-gate.conf")

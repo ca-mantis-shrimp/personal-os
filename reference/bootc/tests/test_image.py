@@ -66,9 +66,6 @@ class ImageTests(unittest.TestCase):
         run("otelcol", "validate", "--config=file:/otelcol-test.yaml", env=env)
         dropin = Path("/etc/systemd/user/otelcol.service.d/10-image-binary.conf").read_text()
         self.assertIn("/usr/bin/otelcol", dropin)
-        neovim = Path("/etc/systemd/user/neovim-server.service.d/10-private-listener.conf").read_text()
-        self.assertIn("127.0.0.1:6666", neovim)
-        self.assertNotIn("0.0.0.0", neovim)
 
     def test_collector_accepts_synthetic_telemetry(self):
         home = self.root / "telemetry-home"

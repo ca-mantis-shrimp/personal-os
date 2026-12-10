@@ -5,12 +5,24 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@unittest.skipUnless((ROOT / "dotfiles/.chezmoi.toml.tmpl").exists(),
+                     "optional dotfiles checkout is required")
+class EditorServiceRetirementTests(unittest.TestCase):
+    def test_dotfiles_retirement_contract(self):
+        result = subprocess.run(
+            [sys.executable, "tests/test_editor_services.py"], cwd=ROOT / "dotfiles",
+            text=True, capture_output=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
 
 @unittest.skipUnless(shutil.which("chezmoi") and (ROOT / "dotfiles/.chezmoi.toml.tmpl").exists(),
