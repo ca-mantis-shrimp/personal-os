@@ -1,0 +1,2 @@
+# verdict: orchestrator agrees with the review (2026-12-10T07:47:59+00:00)
+note: The image and the pinned dotfiles no longer ship neovim-server or the neovide-client units. Nothing needs you; whether Neovide itself leaves the desktop image is filed as =neovide-in-image for the facilitator.
