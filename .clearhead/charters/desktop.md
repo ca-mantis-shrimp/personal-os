@@ -53,3 +53,11 @@ prefixes are owned by one user and Wine refuses a prefix owned by another.
 - Disks: nvme2n1 holds `/`, `/boot` and swap; nvme0n1 is `/home`; nvme1n1 is `/data` (group `data`, setgid, default
   ACLs); the 1 TB USB NVMe (sda) holds the homed `Darrion` home (28 GB used, last changed 2026-08-09).
 - Flatpaks: Logseq, Obsidian, Bottles.
+
+## =retire-neovim-server: the dotfiles submodule (orchestrator, 2026-12-10)
+
+- The user units are inside the `dotfiles/` submodule, pinned at 1338e50 on `personal-os-immutable-hooks`. Remove them
+  (and what starts them) with a commit on top of that pin and move the gitlink; the brief makes this advance explicit.
+- Don't move the pin to chezmoi `main`: it has diverged by about 150 commits. chezmoi b7924e2 shows what was retired.
+- If the sandbox can't commit in the submodule, finish the rest and report exactly what is left.
+- The `neovide` package in `mkosi.profiles/desktop` is not named by the brief: leave it, and mention it in the report.
