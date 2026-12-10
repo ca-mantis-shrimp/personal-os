@@ -98,9 +98,8 @@ in OS `HEAD` to `/usr/share/personal-os/dotfiles`. The snapshot records its revi
 and manifest, excludes histories/plans/caches/builds/known runtime credentials,
 and never runs init/apply/hooks. Inspect any new pin for secrets before staging.
 No implicit `--remote` advance; changing the staged pin requires an OS commit.
-The current pin is `e2e0626287bdf5c05227d124474e5ac79a29dd7a`, a local
-shared-editor retirement commit on top of `1338e50` from
-`personal-os-immutable-hooks`; it has not been published.
+The current pin is `ae1f60dfcc772067c72fd1a681223cb9578dbbee` on
+`personal-os-immutable-hooks`.
 
 The unused custom source-merge/automatic-apply controller and transition policy
 have been removed, not replaced with a plugin framework. There is no boot-time
