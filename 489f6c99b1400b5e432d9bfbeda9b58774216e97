@@ -1,0 +1,13 @@
+# review 20261210-073608/2: land after fixes by claude-opus-5-5
+.clearhead/charters/desktop.md:65: should-fix: 2#1 Worker hand-appended an 'Implementation findings' run report (test counts, unpublished status, host-validation notes) to the charter — AGENTS.md forbids a parallel handoff in the workspace and asks for charters to be changed through ClearHead; this run report does not belong in the charter and its details will soon be out of date. Put it in the closing report instead.
+README.md:101: nit: 2#2 Pin description says the dotfiles commit 'has not been published' — This is wrong as soon as the commit is pushed (which must happen before landing); README should state the pin and its branch, not where it is in the publishing process
+reference/bootc/README.md:65: nit: 2#3 Old-host inventory still says 'Decide whether Neovim and vdirsyncer survive' and advises about the Neovim 6666 exposure — The Neovim question is now decided (retired); a short note would stop readers treating it as open. This is historical inventory, so it is optional.
+# fix 20261210-073608/3 by gpt-6.1-sol, answering review 2
+fixed: 2#1
+# review 20261210-073608/4: land after fixes by claude-opus-5-5
+tests/test_charters.py:14: should-fix: 4#1 New test fails the image gate if desktop.md contains '### Implementation findings' or the text '.sandbox/gate' — Facilitator briefs routinely name .sandbox/gate (services.actions, .services.json), so the next desktop brief would break the OS test suite for planning-text reasons; it ties the image tests to charter wording and adds permanent machinery for a one-off process slip, against AGENTS.md's simplicity rule. Remove the file; removing the appendix already fixes the finding.
+README.md:101: nit: 4#2 Pin description still says the dotfiles commit 'has not been published' — Wrong as soon as e2e0626 is pushed, which must happen before landing; state the pin and its branch only
+# fix 20261210-073608/5 by gpt-6.1-sol, answering review 4
+fixed: 4#1
+# review 20261210-073608/6: land by claude-opus-5-5
+README.md:101: nit: 6#1 Pin description still says the dotfiles commit 'has not been published' — Becomes wrong as soon as e2e0626 is pushed, which must happen before landing; state the pin and its branch only
