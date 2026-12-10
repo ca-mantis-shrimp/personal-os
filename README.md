@@ -98,8 +98,9 @@ in OS `HEAD` to `/usr/share/personal-os/dotfiles`. The snapshot records its revi
 and manifest, excludes histories/plans/caches/builds/known runtime credentials,
 and never runs init/apply/hooks. Inspect any new pin for secrets before staging.
 No implicit `--remote` advance; changing the staged pin requires an OS commit.
-The current pin is `1338e50103645df922e1411a523edeaf709336d7` on
-`personal-os-immutable-hooks`.
+The current pin is `e2e0626287bdf5c05227d124474e5ac79a29dd7a`, a local
+shared-editor retirement commit on top of `1338e50` from
+`personal-os-immutable-hooks`; it has not been published.
 
 The unused custom source-merge/automatic-apply controller and transition policy
 have been removed, not replaced with a plugin framework. There is no boot-time
@@ -156,12 +157,6 @@ Jellyfin. The backend starts on loopback only, without discovery or a DLNA plugi
 explicit Tailscale Serve on HTTPS 8443 supplies tailnet access. See the short
 [Jellyfin runbook](docs/services-jellyfin.md) for first-run setup, disposable VM
 checks and the separate N150 QSV hardware check. These checks have not run here.
-
-**Do not accept `neovim-server` yet:** private-listener readiness is not implemented.
-The pinned dotfiles unit exposes unauthenticated nvim RPC on `0.0.0.0:6666`
-(remote code execution). Do not create `/etc/personal-os/configured/neovim-server`;
-fix and verify private-listener isolation before accepting this workload. The
-generic acceptance mechanism below does not establish that isolation.
 
 Service configuration and acceptance are explicit target operations. Every
 configuration gate checks `/etc/personal-os/configured/%N`; after configuring and

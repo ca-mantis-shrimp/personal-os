@@ -130,9 +130,9 @@ has been published or installed on the server.
   SHA256 pins for amd64 and arm64. The amd64 archive was downloaded and checked;
   arm64 has not been built/tested. SHA256 pinning provides artifact integrity,
   not a claim of independent signature/provenance verification.
-- Keeps user units/configuration in chezmoi. Image user-unit drop-ins select the
-  Collector binary and restrict Neovim to `127.0.0.1:6666`. Use an SSH tunnel for
-  Neovim, e.g. `ssh -N -L 16666:127.0.0.1:6666 dab@SERVER`.
+- Keeps user units/configuration in chezmoi. The image user-unit drop-in selects
+  the Collector binary. The former Neovim listener drop-in has been retired;
+  Neovim now runs locally in Rex panes rather than as a shared RPC service.
 - SSH is key-only, root SSH login disabled. Sudo is passwordless **only for dab**;
   the account, SSH key and console-password hash are installation-time inputs.
 - Radicale binds loopback, uses bcrypt htpasswd authentication supplied at

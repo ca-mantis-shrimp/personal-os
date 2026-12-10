@@ -14,7 +14,7 @@ GATES = {
     SHARED: {
         "system/radicale.service", "system/syncthing@.service",
         "system/vdirsyncer.service", "system/vdirsyncer.timer",
-        "user/neovim-server.service", "user/otelcol.service",
+        "user/otelcol.service",
         "user/syncthing.service", "user/vdirsyncer.service", "user/vdirsyncer.timer",
     },
     ROLE / "mkosi.extra": {"system/jellyfin.service"},
@@ -62,17 +62,16 @@ class ConfigurationGateTests(unittest.TestCase):
                     text = text.replace(CONDITION.encode(), b"")
                 self.assertNotIn(b"personal-os/configured", text)
 
-    def test_neovim_acceptance_warning_preserves_private_listener_blocker(self):
-        for name, text in (
-                ("gate", gate_text(SHARED, "user/neovim-server.service")),
-                ("README", (ROOT / "README.md").read_text())):
-            with self.subTest(source=name):
-                normalized = " ".join(text.replace("`", "").replace("#", "").split())
-                for warning in ("Do not accept neovim-server",
-                                "private-listener readiness is not implemented",
-                                "unauthenticated nvim RPC", "0.0.0.0:6666",
-                                "remote code execution"):
-                    self.assertIn(warning, normalized)
+    def test_shared_editor_services_and_private_listener_are_retired(self):
+        for tree in (ROOT / "mkosi.extra", ROOT / "mkosi.profiles",
+                     ROOT / "reference/bootc/files"):
+            for pattern in ("neovim-server*", "neovide-client*", "*private-listener*"):
+                with self.subTest(tree=tree, pattern=pattern):
+                    self.assertEqual(list(tree.rglob(pattern)), [])
+        preset = (ROOT / "mkosi.extra/usr/lib/systemd/user-preset/10-personal-os.preset").read_text()
+        for unit in ("neovim-server", "neovide-client"):
+            self.assertNotIn(unit, preset)
+            self.assertNotIn(unit, (ROOT / "README.md").read_text())
 
     @unittest.skipUnless(shutil.which("systemd-analyze"), "systemd-analyze unavailable")
     def test_systemd_expands_conditions_for_instances_and_user_units(self):
