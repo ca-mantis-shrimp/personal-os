@@ -37,7 +37,7 @@ class SandboxWorkerTests(unittest.TestCase):
         self.assertEqual(self.worker["CleanPackageMetadata"], "disabled")
 
     def test_shares_the_os_snapshot_with_separate_outputs(self):
-        self.assertEqual(self.worker["Snapshot"], "2026/10/04")
+        self.assertEqual(self.worker["Snapshot"], "2026/12/11")
         self.assertEqual(self.worker["CacheDirectory"], str(ROOT / "mkosi.cache/sandbox-worker"))
         self.assertEqual(self.worker["OutputDirectory"], str(ROOT / "mkosi.output/sandbox-worker"))
 

@@ -24,7 +24,7 @@ class ArchConfigTests(unittest.TestCase):
         for image in [*self.images, self.tools]:
             self.assertEqual(image["Distribution"], "arch")
             self.assertEqual(image["Release"], "rolling")
-            self.assertEqual(image["Snapshot"], "2026/10/04")
+            self.assertEqual(image["Snapshot"], "2026/12/11")
         self.assertEqual(self.main["Profiles"], ["mini-server-arch"])
         self.assertEqual(self.tools["Profiles"], ["misc", "runtime"])
         self.assertIn("man-db", self.tools["Packages"])

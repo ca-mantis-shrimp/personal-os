@@ -121,7 +121,7 @@ entry points now refuse execution; originals are preserved privately under
 Plain mkosi selects retained Fedora 44 + mini-server with Fedora tools. Use
 `scripts/mkosi-arch` for Arch services or `scripts/mkosi-arch dev-pod` for the
 independent root-agent role. Both use shared Arch distro fragments and dated
-2026/10/04 target/initrd/tools, with separate dev caches/outputs and no npm/Cargo
+2026/12/11 target/initrd/tools, with separate dev caches/outputs and no npm/Cargo
 hook. Services enrollment passed in the old image; dev access is not boot-tested.
 Chezmoi and personal snapshots are optional profiles, never build prerequisites.
 Fedora candidates and inactive examples in `reference/particleos/` stay intact, outside active discovery.

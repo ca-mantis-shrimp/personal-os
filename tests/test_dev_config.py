@@ -54,7 +54,7 @@ class DevProfileTests(unittest.TestCase):
     def test_dev_keeps_shared_signing_storage_and_bounded_vm_policy(self):
         for image in [*self.configuration["Images"], self.configuration["Tools"]]:
             self.assertEqual(image["Distribution"], "arch")
-            self.assertEqual(image["Snapshot"], "2026/10/04")
+            self.assertEqual(image["Snapshot"], "2026/12/11")
         self.assertTrue(self.dev["SecureBoot"])
         self.assertFalse(self.dev["SecureBootAutoEnroll"])
         self.assertEqual(self.dev["SignExpectedPcr"], "enabled")
