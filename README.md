@@ -131,7 +131,7 @@ creation, reboot, degraded-array and absent-storage checks. Physical disks still
 require Darrion's approval of both exact by-id paths before any write.
 
 The services calendar stack installs native loopback-only Radicale (bcrypt),
-vdirsyncer and digest-pinned ClearHead v0.6.0 from a shared release recipe. Its
+vdirsyncer and digest-pinned ClearHead v0.10.0 from a shared release recipe. Its
 system sync service runs as dab against mirror-backed data, with a disabled
 five-minute persistent timer. Both services require the storage mount and the
 existing configuration gate; credentials are sealed explicitly at install with

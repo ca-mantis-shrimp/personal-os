@@ -1,13 +1,15 @@
 # Services calendar: disposable host rehearsal
 
 The Arch services role installs native Radicale + bcrypt, vdirsyncer and every
-executable from **ClearHead v0.7.0** (one shared pin in
+executable from **ClearHead v0.10.0** (one shared pin in
 `packages/clearhead/release.json`; TLS download, checksum before installation).
 Dev-pod/worker adoption is separate. Radicale listens **only on loopback** with
 owner-only access. Data: `/srv/storage/radicale`, `/srv/storage/clearhead` and
 `/srv/storage/vdirsyncer`. The system `vdirsyncer.service` runs as **dab**:
 `personal-os-workspace-sync` → transport → `clearhead sync calendar` → transport
-→ `personal-os-workspace-sync`. Each workspace sync snapshots changes, pulls
+→ `vdirsyncer metasync` → `personal-os-workspace-sync`. A charter's collection is
+`plans/<charter id>/` (ClearHead 0.10.0); metasync names the Radicale calendar after
+the alias ClearHead writes to its `displayname`. Each workspace sync snapshots changes, pulls
 with a merge (never a rebase), then pushes. The hub is `/srv/storage/clearhead.git`;
 Git replaces Syncthing for this workspace (do not pair that folder). Pull conflicts
 abort the merge before calendar work and name the files in the journal. A raced,
@@ -92,7 +94,7 @@ creates them. `%N` omits the type suffix, so the vdirsyncer service and timer sh
 acceptance (as do same-named user units; keep those disabled). See
 [acceptance/revocation semantics](../README.md#access-and-services).
 Acceptance does not enable the timer: real-data switch-on still requires manual
-acceptance of a cycle with the pinned release. v0.7.0 replaces the old v0.6.0
+acceptance of a cycle with the pinned release. v0.10.0 replaces the old v0.6.0
 `one-off-dup` baseline below; do not infer a new VM pass from that older receipt.
 Review moved/empty vdirs carefully. Google, phone exposure,
 backups and installation are separate. OS rollback does not restore mutable data.

@@ -8,6 +8,8 @@ WORKSPACE_SYNC = ["/usr/libexec/personal-os-workspace-sync", "/srv/storage/clear
                   "chore(calendar): sync tiny-server workspace", "--require-remote"]
 VDIRSYNCER = ["/usr/bin/vdirsyncer", "--config=/usr/share/personal-os/vdirsyncer.conf",
               "sync", "plans"]
+METASYNC = ["/usr/bin/vdirsyncer", "--config=/usr/share/personal-os/vdirsyncer.conf",
+            "metasync", "plans"]
 CLEARHEAD = ["/usr/bin/clearhead", "--config=/home/dab/.config/clearhead/config.json",
              "sync", "calendar"]
 
@@ -32,9 +34,10 @@ def main():
         print("<4>ClearHead calendar conflicts remain; operator review required", flush=True)
     elif status:
         return status
-    status = subprocess.run(VDIRSYNCER, check=False).returncode
-    if status:
-        return status
+    for transport in (VDIRSYNCER, METASYNC):
+        status = subprocess.run(transport, check=False).returncode
+        if status:
+            return status
     status = sync_workspace()
     return 0 if status == 75 else status
 
