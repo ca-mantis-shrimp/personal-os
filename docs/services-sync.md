@@ -96,7 +96,11 @@ acceptance (as do same-named user units; keep those disabled). See
 Acceptance does not enable the timer: real-data switch-on still requires manual
 acceptance of a cycle with the pinned release. v0.10.0 replaces the old v0.6.0
 `one-off-dup` baseline below; do not infer a new VM pass from that older receipt.
-Review moved/empty vdirs carefully. Google, phone exposure,
+A calendar that discover creates has Radicale's default name (`dab/<id>`), so the next
+metasync stops on a displayname conflict and fails the cycle. Before the timer's next run, set
+its name to the charter's alias with a PROPPATCH of `D:displayname`: curl inside the same
+transient system unit, reading `radicale.password` into `curl -K -` so it never reaches argv
+(done this way for the 2026-12-16 migration). Review moved/empty vdirs carefully. Google, phone exposure,
 backups and installation are separate. OS rollback does not restore mutable data.
 
 ## Device workspace sync

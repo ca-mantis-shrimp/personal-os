@@ -223,6 +223,11 @@
         "at": "2026-12-16T22:26:23Z",
         "by": "agent:claude",
         "text": "2026-12-16: Darrion chose the full migration to id-named calendars on both sides (assistant discussions/tiny-server-id-collections.md). c97ebbf pins ClearHead v0.10.0 with displayname metadata and a metasync step. Left: build and stage the image (scripts/services-update) and reboot tiny-server; then, timer still off: pull the hub, git mv plans/car|errands|financial|reflections to their charter ids and git rm the displayname-only inbox, legal, linux-self-hosting, next and repair; stop Radicale and remove dab's old alias calendars; clear their vdirsyncer status; discover, sync, metasync; one manual cycle; enable the timer. The desktop's CLI (0.7.0) needs 0.10.0 too."
+      },
+      {
+        "at": "2026-12-16T23:53:08Z",
+        "by": "agent:claude",
+        "text": "2026-12-16 LANDED: tiny-server boots 20261216231345 (ClearHead 0.10.0). Workspace 4639f64 moves car, errands, financial and reflections to plans/<charter id>/ and drops five displayname-only collections; the first 0.10.0 sync adopted the phone's recurring 'Pay Sean 900 in Rent' as a Habit (financial/next.habits.actions). Radicale's ten alias calendars were removed (same 5 events as local, none newer than 2026-12-05), vdirsyncer status cleared, discover created four id-named calendars, PROPPATCH set their names (car, errands, financial, reflections), metasync recorded them. One manual cycle and the first timer run succeeded; vdirsyncer.timer is enabled. The desktop's CLI is 0.10.0 (~/.cargo/bin)."
       }
     ],
     "01a22fa8-a54a-7702-9ebd-9a2a8c9fcc97": [
@@ -431,6 +436,13 @@
         "at": "2026-12-06T05:13:10Z",
         "by": "agent:claude",
         "text": "2026-12-06 05:13Z: landed as merge 5fb2181 (run 20261206-045803; pi gpt-6.1-sol, Claude Opus review: 2 should-fix, 2 nits, all fixed in one round: unfinished-merge refusal, .gitignore in install steps, readable conflict list, optional hub path). Pushed with review notes. Building image 20261206051256 on the desktop, then vm-update-test from 20261205184950; staging and reboot on tiny-server need Darrion's go."
+      }
+    ],
+    "01a249ea-0482-7cd0-a5b7-f7763388c3ac": [
+      {
+        "at": "2026-12-16T23:53:08Z",
+        "by": "agent:claude",
+        "text": "2026-12-16: a second cost of a new collection. A calendar vdirsyncer discover creates carries Radicale's default name dab/<id>, so the cycle's metasync stops on a displayname conflict (vdirsyncer MetaSyncConflict) and the unit fails until the name is set by hand (docs/services-sync.md). Automating discovery would also have to set the name, e.g. MKCALENDAR with the displayname before discover."
       }
     ],
     "01a24e94-9820-78a2-9dfa-b3700db698d6": [
