@@ -31,6 +31,7 @@ systemd-run --user --wait --pipe --collect --quiet --unit="devpod-build-$version
 EOF
 
 echo "== copy to $stage"
+"$repo/scripts/prune-staged-images"
 mkdir -p "$stage"
 files=$(ssh "$desktop" sh -s -- "$version" <<'EOF'
 cd ~/Products/personal-os/mkosi.output/dev-pod

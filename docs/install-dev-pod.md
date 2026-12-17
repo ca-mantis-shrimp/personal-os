@@ -131,6 +131,8 @@ tailscale serve intact, and clearhead-core's `scripts/gate.sh` now passes on the
 Since 2026-11-28, `scripts/devpod-update` does all of this from the pod except the reboot: it builds on the desktop
 as a transient user unit, copies the four files to `/var/tmp/pos-update-<version>`, compares checksums and runs
 sysupdate. First run: image `20261128012843`, about two and a half minutes with a warm cache.
+`scripts/services-update` does the same for tiny-server. Before copying, both delete every staged copy but the newest
+(`scripts/prune-staged-images`), so two remain, about 4.5 GB.
 
 Rollback, rehearsed 2026-10-14 from `20261013184421` (mkosi) to `20261013173422` and back: `run0 bootctl
 set-oneshot PersonalOS_<old>_x86-64.efi`, reboot, check `IMAGE_VERSION` in `/etc/os-release`; a plain reboot

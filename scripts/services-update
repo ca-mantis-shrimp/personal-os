@@ -37,6 +37,7 @@ echo "== copy to $node:$stage"
 cd mkosi.output/arch
 files=$(ls PersonalOS_"$version"_x86-64.efi PersonalOS_"$version"_x86-64.usr-*.raw)
 [ "$(echo "$files" | wc -l)" = 4 ] || { echo "expected 4 files, got: $files" >&2; exit 1; }
+ssh "$node" sh -s < ../../scripts/prune-staged-images
 ssh -n "$node" mkdir -p "$stage/definitions"
 scp -q $files "$node:$stage/" </dev/null
 scp -q ../../mkosi.sysupdate/*.transfer "$node:$stage/definitions/" </dev/null

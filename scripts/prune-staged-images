@@ -1,0 +1,12 @@
+#!/bin/sh
+# Delete all but the newest image copy under /var/tmp. Each update stages about 2 GB there, and sysupdate has
+# already written the older ones to a slot. The update scripts run this before they copy, so the new image has
+# room and two copies remain: the new one and the one before. Usage: prune-staged-images [dir]
+set -eu
+
+find "${1:-/var/tmp}" -maxdepth 1 -type d -name 'pos-update-*' |
+    grep -E '/pos-update-[0-9]{14}$' | sort | head -n -1 |
+    while IFS= read -r copy; do
+        echo "removing old image copy $copy"
+        rm -rf -- "$copy"
+    done
