@@ -443,6 +443,11 @@
         "at": "2026-12-16T23:53:08Z",
         "by": "agent:claude",
         "text": "2026-12-16: a second cost of a new collection. A calendar vdirsyncer discover creates carries Radicale's default name dab/<id>, so the cycle's metasync stops on a displayname conflict (vdirsyncer MetaSyncConflict) and the unit fails until the name is set by hand (docs/services-sync.md). Automating discovery would also have to set the name, e.g. MKCALENDAR with the displayname before discover."
+      },
+      {
+        "at": "2026-12-17T00:35:34Z",
+        "by": "agent:claude",
+        "text": "Darrion, 2026-12-17 (platform Decision 75): ClearHead's calendars are their own, so vdirsyncer.conf syncs only collections ClearHead created (collections = [\"from a\"]), and discovery stays a runbook step, never in the cycle: docs/services-sync.md, 'A new charter's calendar (runbook)', which also names the new calendar. The naming command was run verbatim on tiny-server against car (200, name unchanged)."
       }
     ],
     "01a24e94-9820-78a2-9dfa-b3700db698d6": [

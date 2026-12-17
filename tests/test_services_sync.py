@@ -127,10 +127,10 @@ class SyncConfigTests(unittest.TestCase):
         self.assertEqual(preset_for("radicale.service"), "disable")
         self.assertNotEqual(preset_for("vdirsyncer.service"), "enable")
 
-    def test_transport_is_bidirectional_no_discovery_or_forced_winner(self):
+    def test_transport_syncs_only_clearhead_collections_with_no_discovery_or_forced_winner(self):
         cfg = config(SHARE / "vdirsyncer.conf")
         self.assertEqual(cfg["general"]["status_path"], '"/srv/storage/vdirsyncer/status/"')
-        self.assertEqual(cfg["pair plans"]["collections"], '["from a", "from b"]')
+        self.assertEqual(cfg["pair plans"]["collections"], '["from a"]')
         self.assertNotIn("conflict_resolution", cfg["pair plans"])
         # Collections are named by charter id; the alias reaches the server as displayname.
         self.assertEqual(cfg["pair plans"]["metadata"], '["displayname"]')

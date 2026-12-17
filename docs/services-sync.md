@@ -96,11 +96,34 @@ acceptance (as do same-named user units; keep those disabled). See
 Acceptance does not enable the timer: real-data switch-on still requires manual
 acceptance of a cycle with the pinned release. v0.10.0 replaces the old v0.6.0
 `one-off-dup` baseline below; do not infer a new VM pass from that older receipt.
-A calendar that discover creates has Radicale's default name (`dab/<id>`), so the next
-metasync stops on a displayname conflict and fails the cycle. Before the timer's next run, set
-its name to the charter's alias with a PROPPATCH of `D:displayname`: curl inside the same
-transient system unit, reading `radicale.password` into `curl -K -` so it never reaches argv
-(done this way for the 2026-12-16 migration). Review moved/empty vdirs carefully. Google, phone exposure,
+Review moved/empty vdirs carefully.
+
+### A new charter's calendar (runbook)
+
+The pair syncs only ClearHead's own collections (`collections = ["from a"]`, platform
+Decision 75), and discovery stays an operator step, never in the timer. When a charter gets its
+first scheduled Action, `plans/<charter id>/` appears and its events stay local until:
+
+```bash
+cred=LoadCredentialEncrypted=radicale.password:/etc/credstore.encrypted/radicale.password
+sudo systemd-run --unit=calendar-discover --wait --collect --pty -p User=dab -p Group=dab \
+  -p "$cred" /usr/bin/vdirsyncer --config=/usr/share/personal-os/vdirsyncer.conf discover plans
+```
+
+Answer `y` to create the new collection on Radicale. Radicale names it `dab/<id>`, so the next
+metasync stops on a displayname conflict and fails the cycle. Before the timer's next run, set the
+name to the charter's alias (`ID` and `ALIAS` below); the password goes through `curl -K -`, so it
+never reaches argv:
+
+```bash
+sudo systemd-run --unit=calendar-name --wait --collect --pipe -p User=dab -p Group=dab -p "$cred" \
+  /bin/sh -c 'printf "user = \"dab:%s\"\n" "$(cat "$CREDENTIALS_DIRECTORY/radicale.password")" |
+  curl -sS -K - -X PROPPATCH -H "Content-Type: application/xml" --data-binary \
+  "<?xml version=\"1.0\"?><D:propertyupdate xmlns:D=\"DAV:\"><D:set><D:prop><D:displayname>ALIAS</D:displayname></D:prop></D:set></D:propertyupdate>" \
+  http://127.0.0.1:5232/dab/ID/'
+```
+
+Then `sudo systemctl start vdirsyncer.service` and check its Result is `success`. Google, phone exposure,
 backups and installation are separate. OS rollback does not restore mutable data.
 
 ## Device workspace sync
