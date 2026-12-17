@@ -1,7 +1,7 @@
 # Services calendar: disposable host rehearsal
 
 The Arch services role installs native Radicale + bcrypt, vdirsyncer and every
-executable from **ClearHead v0.10.0** (one shared pin in
+executable from **ClearHead v0.10.1** (one shared pin in
 `packages/clearhead/release.json`; TLS download, checksum before installation).
 Dev-pod/worker adoption is separate. Radicale listens **only on loopback** with
 owner-only access. Data: `/srv/storage/radicale`, `/srv/storage/clearhead` and
@@ -99,7 +99,7 @@ creates them. `%N` omits the type suffix, so the vdirsyncer service and timer sh
 acceptance (as do same-named user units; keep those disabled). See
 [acceptance/revocation semantics](../README.md#access-and-services).
 Acceptance does not enable the timer: real-data switch-on still requires manual
-acceptance of a cycle with the pinned release. v0.10.0 replaces the old v0.6.0
+acceptance of a cycle with the pinned release. v0.10.x replaces the old v0.6.0
 `one-off-dup` baseline below; do not infer a new VM pass from that older receipt.
 Review moved/empty vdirs carefully.
 
