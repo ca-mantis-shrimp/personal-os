@@ -41,6 +41,7 @@ includes fetched passwords: the next cycle fails with `Detected change in config
 file, please run vdirsyncer discover plans` until discovery runs once with the new
 credential (command under [A new charter's calendar](#a-new-charters-calendar-runbook)).
 When every collection exists on both sides, it creates nothing and asks nothing.
+An image that changes `vdirsyncer.conf` needs the same one run after its first boot.
 
 ### Git workspace hub (fresh install, before accepting sync)
 
