@@ -36,6 +36,11 @@ dab password), under `/etc/credstore.encrypted/`. Use `systemd-creds encrypt
 for production); **not** `--user`, plaintext unit environment or passwords on argv.
 Changing either credential requires restarting its service. Manual discovery uses
 a transient **system** unit with `User=dab` and the same credential, as below.
+A new `radicale.password` also changes vdirsyncer's saved config fingerprint, which
+includes fetched passwords: the next cycle fails with `Detected change in config
+file, please run vdirsyncer discover plans` until discovery runs once with the new
+credential (command under [A new charter's calendar](#a-new-charters-calendar-runbook)).
+When every collection exists on both sides, it creates nothing and asks nothing.
 
 ### Git workspace hub (fresh install, before accepting sync)
 
