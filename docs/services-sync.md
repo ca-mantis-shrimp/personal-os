@@ -1,7 +1,7 @@
 # Services calendar: disposable host rehearsal
 
 The Arch services role installs native Radicale + bcrypt, vdirsyncer and every
-executable from **ClearHead v0.12.0** (one shared pin in
+executable from **ClearHead v0.13.0** (one shared pin in
 `packages/clearhead/release.json`; TLS download, checksum before installation).
 Dev-pod/worker adoption is separate. Radicale listens **only on loopback** with
 owner-only access. Data: `/srv/storage/radicale`, `/srv/storage/clearhead` and
