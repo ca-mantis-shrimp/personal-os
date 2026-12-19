@@ -12,6 +12,10 @@ METASYNC = ["/usr/bin/vdirsyncer", "--config=/usr/share/personal-os/vdirsyncer.c
             "metasync", "plans"]
 CLEARHEAD = ["/usr/bin/clearhead", "--config=/home/dab/.config/clearhead/config.json",
              "sync", "calendar"]
+# Stamps the Habit occurrences that have arrived, so a calendar move waiting
+# for its occurrence lands in this cycle's sync.
+APPLY_HABITS = ["/usr/bin/clearhead", "--config=/home/dab/.config/clearhead/config.json",
+                "apply", "habits"]
 
 
 def sync_workspace():
@@ -25,9 +29,10 @@ def main():
     status = sync_workspace()
     if status:
         return 0 if status == 75 else status
-    status = subprocess.run(VDIRSYNCER, check=False).returncode
-    if status:
-        return status
+    for step in (VDIRSYNCER, APPLY_HABITS):
+        status = subprocess.run(step, check=False).returncode
+        if status:
+            return status
     status = subprocess.run(CLEARHEAD, check=False).returncode
     if status == 2:
         # systemd's SyslogLevelPrefix turns this into journal PRIORITY=4.

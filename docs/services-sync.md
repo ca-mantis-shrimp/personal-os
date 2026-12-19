@@ -6,8 +6,10 @@ executable from **ClearHead v0.12.0** (one shared pin in
 Dev-pod/worker adoption is separate. Radicale listens **only on loopback** with
 owner-only access. Data: `/srv/storage/radicale`, `/srv/storage/clearhead` and
 `/srv/storage/vdirsyncer`. The system `vdirsyncer.service` runs as **dab**:
-`personal-os-workspace-sync` → transport → `clearhead sync calendar` → transport
-→ `vdirsyncer metasync` → `personal-os-workspace-sync`. A charter's collection is
+`personal-os-workspace-sync` → transport → `clearhead apply habits` → `clearhead sync calendar`
+→ transport → `vdirsyncer metasync` → `personal-os-workspace-sync`. `apply habits` stamps
+the Habit occurrences that have arrived, so a calendar move waiting for one lands in
+the same cycle. A charter's collection is
 `plans/<charter id>/` (ClearHead 0.10.0); metasync names the Radicale calendar after
 the alias ClearHead writes to its `displayname`. Each workspace sync snapshots changes, pulls
 with a merge (never a rebase), then pushes. The hub is `/srv/storage/clearhead.git`;
@@ -19,7 +21,7 @@ Commits use the fixed Tiny-server calendar sync identity and
 ClearHead actions merge driver; tracked `.gitattributes` selects it. No Git config
 or credentials need writes under dab's read-only home. An unreachable hub defers
 the cycle with a warning and success, before calendar work if the first sync
-cannot reach it; other Git errors still fail. Only ClearHead exit 2 becomes
+cannot reach it; other Git errors still fail. Only `sync calendar`'s exit 2 becomes
 a journal warning with successful continuation; transport errors remain failures.
 No forced winner or unattended discovery. Both services reuse the storage and
 configuration gates; mount loss stops Radicale. The five-minute persistent system

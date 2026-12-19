@@ -24,6 +24,7 @@ INSTALLER = ROOT / "scripts/install-clearhead.py"
 CYCLE = SHARED / "usr/libexec/personal-os-calendar-sync"
 VDIR = ["/usr/bin/vdirsyncer", "--config=/usr/share/personal-os/vdirsyncer.conf", "sync", "plans"]
 CLEARHEAD = ["/usr/bin/clearhead", "--config=/home/dab/.config/clearhead/config.json", "sync", "calendar"]
+APPLY = ["/usr/bin/clearhead", "--config=/home/dab/.config/clearhead/config.json", "apply", "habits"]
 META = ["/usr/bin/vdirsyncer", "--config=/usr/share/personal-os/vdirsyncer.conf", "metasync", "plans"]
 
 
@@ -164,31 +165,34 @@ class CycleTests(unittest.TestCase):
         return status, commands, [call.args[0] for call in log.call_args_list]
 
     def test_sync_wraps_unchanged_calendar_with_fixed_identity(self):
-        status, commands, log = self.run_cycle([0, 0, 0, 0, 0, 0])
+        status, commands, log = self.run_cycle([0, 0, 0, 0, 0, 0, 0])
         self.assertEqual((status, log), (0, []))
-        self.assertEqual(commands, [SYNC_COMMAND, VDIR, CLEARHEAD, VDIR, META, SYNC_COMMAND])
+        self.assertEqual(commands, [SYNC_COMMAND, VDIR, APPLY, CLEARHEAD, VDIR, META, SYNC_COMMAND])
 
     def test_either_sync_failure_stops_cycle(self):
-        for statuses in ([1], [0, 0, 0, 0, 0, 128]):
+        for statuses in ([1], [0, 0, 0, 0, 0, 0, 128]):
             status, commands, _ = self.run_cycle(statuses)
             self.assertEqual(status, statuses[-1])
             self.assertEqual(len(commands), len(statuses))
 
     def test_offline_stops_calendar_with_warning_not_service_failure(self):
-        for statuses in ([75], [0, 0, 0, 0, 0, 75]):
+        for statuses in ([75], [0, 0, 0, 0, 0, 0, 75]):
             status, commands, log = self.run_cycle(statuses)
             self.assertEqual(status, 0)
             self.assertEqual(len(commands), len(statuses))
             self.assertTrue(any(line.startswith("<4>") and "hub unreachable" in line for line in log))
 
     def test_calendar_conflict_warns_and_continues(self):
-        status, commands, log = self.run_cycle([0, 0, 2, 0, 0, 0])
+        status, commands, log = self.run_cycle([0, 0, 0, 2, 0, 0, 0])
         self.assertEqual(status, 0)
-        self.assertEqual(commands, [SYNC_COMMAND, VDIR, CLEARHEAD, VDIR, META, SYNC_COMMAND])
+        self.assertEqual(commands, [SYNC_COMMAND, VDIR, APPLY, CLEARHEAD, VDIR, META, SYNC_COMMAND])
         self.assertTrue(any(line.startswith("<4>") and "calendar conflicts" in line for line in log))
 
-    def test_transport_and_other_calendar_errors_stay_errors(self):
-        for statuses in ([0, 2], [0, 0, 1], [0, 0, 0, 2], [0, 0, 2, 3], [0, 0, 0, 0, 1]):
+    def test_transport_habit_and_other_calendar_errors_stay_errors(self):
+        # A Habit that cannot be applied (1) or reports conflicts (2) stops
+        # the cycle before calendar sync.
+        for statuses in ([0, 2], [0, 0, 1], [0, 0, 2], [0, 0, 0, 1], [0, 0, 0, 0, 2],
+                         [0, 0, 0, 2, 3], [0, 0, 0, 0, 0, 1]):
             status, commands, _ = self.run_cycle(statuses)
             self.assertEqual(status, statuses[-1])
             self.assertEqual(len(commands), len(statuses))
@@ -259,7 +263,7 @@ class GitCycleIntegrationTests(unittest.TestCase):
             if command == CLEARHEAD:
                 (self.work / "calendar.txt").write_text("calendar edit\n")
         status, calendar, log = self.run_cycle(calendar_step)
-        self.assertEqual((status, calendar, log), (0, [VDIR, CLEARHEAD, VDIR, META], []))
+        self.assertEqual((status, calendar, log), (0, [VDIR, APPLY, CLEARHEAD, VDIR, META], []))
         for name in ("leftover.txt", "device.txt", "calendar.txt"):
             self.assertEqual(self.git(self.hub, "show", f"main:{name}"),
                              (self.work / name).read_text())
