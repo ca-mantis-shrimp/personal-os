@@ -24,7 +24,7 @@ class SandboxWorkerTests(unittest.TestCase):
 
     def test_carries_agent_tools_not_os_policy(self):
         packages = set(self.worker["Packages"])
-        self.assertTrue({"bash", "git", "nodejs", "npm", "python", "ripgrep", "shadow"}.issubset(packages))
+        self.assertTrue({"bash", "chromium", "git", "nodejs", "npm", "python", "ripgrep", "shadow"}.issubset(packages))
         self.assertTrue(packages.isdisjoint({"linux", "systemd", "openssh", "podman", "sudo", "cryptsetup"}))
         self.assertEqual(self.worker["ExtraTrees"], [])
         self.assertEqual(self.worker["FinalizeScripts"], [])
