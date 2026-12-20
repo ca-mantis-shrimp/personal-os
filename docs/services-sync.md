@@ -134,6 +134,15 @@ sudo systemd-run --unit=calendar-name --wait --collect --pipe -p User=dab -p Gro
 Then `sudo systemctl start vdirsyncer.service` and check its Result is `success`. Google, phone exposure,
 backups and installation are separate. OS rollback does not restore mutable data.
 
+### Reading the calendar (khal)
+
+khal reads the plans vdir read-only, one calendar per charter, named by its displayname. It is a
+second RFC 5545 reader beside ClearHead, so it shows what a calendar client will make of a cycle:
+
+```bash
+khal -c /usr/share/personal-os/khal.conf list today 14d
+```
+
 ## Device workspace sync
 
 Run the same Python 3/stdlib helper against a device's workspace:

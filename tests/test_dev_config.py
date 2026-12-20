@@ -43,7 +43,7 @@ class DevProfileTests(unittest.TestCase):
         # time under /root, so no build hook or agent CLI enters the image.
         self.assertTrue({"openssh", "git", "python", "podman", "tmux",
                          "nodejs", "npm", "github-cli", "neovim",
-                         "lua51", "luarocks"}.issubset(self.dev["Packages"]))
+                         "lua51", "luarocks", "khal"}.issubset(self.dev["Packages"]))
         self.assertEqual(self.dev["FinalizeScripts"], [str(ROOT / "mkosi.finalize")])
         self.assertEqual(self.dev["BuildScripts"], [])
         self.assertEqual(self.dev["BuildPackages"], [])

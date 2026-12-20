@@ -41,7 +41,7 @@ def load(path, name):
 class SyncConfigTests(unittest.TestCase):
     def test_role_installs_native_packages_and_shared_release_recipe(self):
         role = config(ROOT / "mkosi.profiles/mini-server-arch/mkosi.conf")
-        self.assertTrue({"radicale", "python-bcrypt", "vdirsyncer", "apache"}.issubset(
+        self.assertTrue({"radicale", "python-bcrypt", "vdirsyncer", "apache", "khal"}.issubset(
             role["Content"]["Packages"].split()))
         self.assertIn("../clearhead", role["Include"]["Include"].split())
         recipe = config(ROOT / "mkosi.profiles/clearhead/mkosi.conf")
@@ -54,6 +54,13 @@ class SyncConfigTests(unittest.TestCase):
         # This increment does not enroll any other role into service sync.
         for name in ("dev-pod", "sandbox-worker"):
             self.assertNotIn("vdirsyncer", (ROOT / f"mkosi.profiles/{name}/mkosi.conf").read_text())
+
+    def test_khal_reads_the_plans_vdir_without_writing(self):
+        # The sync cycle is the vdir's only writer; khal only reads it.
+        lines = [line.strip() for line in (SHARE / "khal.conf").read_text().splitlines()]
+        self.assertIn("path = /srv/storage/clearhead/plans/*", lines)
+        self.assertIn("type = discover", lines)
+        self.assertIn("readonly = True", lines)
 
     def test_pin_is_exact_and_shared(self):
         pin = json.loads(PIN.read_text())
