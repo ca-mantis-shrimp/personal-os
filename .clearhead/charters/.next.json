@@ -1,9 +1,30 @@
 {
-  "$schema": "https://clearhead.dev/schemas/v0.8.0/charter_metadata.schema.json",
+  "$schema": "https://clearhead.dev/schemas/v0.15.0/charter_metadata.schema.json",
   "charter": {
     "id": "01a0ff54-85a4-726e-89fe-87b159978cdb"
   },
   "notes": {
+    "01a11dc8-0ffc-7750-887c-9d8d6c3e6dc0": [
+      {
+        "at": "2026-12-23T23:09:26Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Darrion, 2026-10-08: get the dev pod working and the assistant running there as root, working from there. The charter's next practical work: build and boot the dev profile and perform one root-agent task. 2026-10-08: proven once on an ephemeral VM: built, booted, root SSH, Claude Code as root with a tmpfs token, one task harvested and landed (assistant 963ae4a). Remaining for 'run from there': a persistent pod (not --ephemeral) where the facilitator's own session lives, with its memory repo harvested back on a schedule; and where the pod runs (desktop VM vs the dev machine). 2026-10-09: where the pod runs is decided: the NUC, on metal (meta-analysis DECISIONS 03acf7c). Next: bring back the installer and emergency UKI profiles (moved to reference/), rehearse a USB install in a VM, production keys on the desktop, TPM-sealed agent credentials, then install on the NUC. 2026-10-09 (session 9): hardware install rehearsed end to end in QEMU (production keys, raw image on a blank 64G NVMe, ESP null-key SSH credential, TPM root unlock across reboots, recovery key, Secure Boot enrollment from ESP .auth files then enabled (user)). Runbook: docs/install-dev-pod.md. Next: Darrion installs on the NUC with the Arch ISO stick. 2026-10-10: INSTALLED on the NUC (GMKtec NucBox M6) through runbook step 6: image verified by sha256, TPM unlock of root, /home and swap across an unattended reboot, recovery keys for root and /home in 1Password, agent-facilitator with run0. Secure Boot deferred (firmware exposes no SB variables; menu hard to reach). Next: move in (agent-sandbox, TPM-sealed agent credentials, Claude Code, shpool, the assistant repo)."
+      }
+    ],
+    "01a1245e-c2c3-7039-a077-bba57e9535cf": [
+      {
+        "at": "2026-12-23T23:09:26Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Devbox runs them from /etc and ~/.local since 2026-10-10 (docs/install-dev-pod.md, Moving in). Durable: dev-pod Packages gains mkosi and the agent-sandbox-system package (agent-sandbox's README: hosts install it through their image declaration), which needs a way to ship a new /usr to devbox: rehearse systemd-sysupdate into the spare A/B slots first. Then remove the /etc copies.  2026-10-13: split. agent-sandbox's system files leave this action: devbox now merges them as a directory sysext in /var/lib/extensions/agent-sandbox (prototype, /etc copies removed; backup in /var/tmp/agent-sandbox-etc-backup), so the image stays agent-free and agent-sandbox owns their cadence. What remains here: mkosi (Arch extra has 27.1, the same as the git pin) in dev-pod Packages, then drop the ~/.local clone."
+      }
+    ],
+    "01a137e6-d718-7e02-afde-f14c66787f16": [
+      {
+        "at": "2026-12-23T23:09:27Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Darrion approved 2026-10-14: ClearHead is a core tool in our stack. One shared mkosi recipe and release pin/checksum, mandatory in dev-pod and sandbox-worker, installing released x86_64 Linux CLI at /usr/bin/clearhead during image build. Use forthcoming GitHub binary release v0.3.2 (specification v0.3.0), not per-project installers or host bind mounts. Fetch with TLS and verify archive checksum before installing, keep secrets/queries/workspaces outside images. Tests cover both role composition and checksum failure; real built worker smoke creates/reads/completes an action in temporary workspace. Existing platform development setup may override with its branch build. No agent-sandbox awareness of ClearHead, no distro snapshot/security/boot/service changes, no production installation/reboot. Facilitator verifies released digest and builds images before landing; dev OS rollout separately approved."
+      }
+    ],
     "01a1a9fb-d743-7db0-9ec2-8dbe9d3b2cb0": [
       {
         "at": "2026-11-28T01:37:18Z",
@@ -68,6 +89,13 @@
         "at": "2026-11-28T01:37:19Z",
         "by": "agent:claude",
         "text": "Done 2026-11-28: removed wrappers, ~/.local/opt/c4tools, podman image. The image lacked /etc/fonts so dot drew labels as dingbats; added L? /etc/fonts to mkosi.extra tmpfiles etc.conf and created the same link on devbox with systemd-tmpfiles; Person renders."
+      }
+    ],
+    "01a292ff-dc34-7754-b54f-90be4d331ce8": [
+      {
+        "at": "2026-12-23T23:09:27Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Darrion, 2026-12-20: khal for the facilitator to check calendar updates, on devbox and tiny-server. Image side committed: khal in dev-pod and mini-server-arch Packages, /usr/share/personal-os/khal.conf reads /srv/storage/clearhead/plans/* read-only (khal refused a write in a probe). Devbox holds no personal data, so there khal reads throwaway workspaces only. Interim until the images boot: devbox has uv tool install khal==0.14.1 (~/.local/bin/khal), tiny-server a venv at /home/dab/.local/opt/khal with khal.conf beside it. After each image boots: devbox uv tool uninstall khal; tiny-server rm -r ~/.local/opt/khal; check khal -c /usr/share/personal-os/khal.conf list today 14d. Rides the next dev-pod staging and the next services image; reboots are Darrion's go."
       }
     ]
   }

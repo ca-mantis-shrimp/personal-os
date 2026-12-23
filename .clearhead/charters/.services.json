@@ -1,9 +1,16 @@
 {
-  "$schema": "https://clearhead.dev/schemas/v0.12.0/charter_metadata.schema.json",
+  "$schema": "https://clearhead.dev/schemas/v0.15.0/charter_metadata.schema.json",
   "charter": {
     "id": "01a15273-e4ee-79d3-8c4b-5a34bb365308"
   },
   "notes": {
+    "01a16fed-079c-7470-bf80-5a5637773114": [
+      {
+        "at": "2026-12-23T23:09:28Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Darrion's vision, 2026-10-24: an alternative to the streaming services. Newshosting (the Usenet provider) plus nzbget fetch from Usenet, a torrent client adds the rest, both write into one media directory on this machine's storage, and Jellyfin serves it. nzbget runs on the desktop for now while Darrion learns it; the downloaders belong here, since the desktop sleeps. Notes for when it starts: the hardware may be an old ThinkStation instead of the N150 (Darrion, not decided); media is re-downloadable, so the RAID1 mirror is enough and it stays out of the B2 and Drive backups; the torrent client should only reach the network through a VPN, since a swarm sees its IP; nzbget's default web login must change. Start minimal (no Sonarr or Radarr until manual use shows the need). Ethics, open (2026-10-24): Darrion pays for media and wants higher-quality copies that are theirs to keep, and is unsure how to do that ethically, which is why this has never been top priority. Discussed, cleanest first: rip owned discs (UHD Blu-ray beats streams; MakeMKV), DRM-free purchases, copies of things already bought, then unpaid downloads (not wanted). Candidate rule, not adopted: only keep what I've paid for. Not a priority now. Darrion, 2026-11-30: time to prep the services box; wants at least movie playback working so they can digitize their own media into it. Read by the facilitator as: the first slice is Jellyfin plus storage for rips of owned discs, ahead of the downloaders. Hardware (N150 or ThinkStation) still undecided. Darrion, 2026-11-30: the N150 is the media box (the ThinkCentre M720e was the alternative), with the two disks attached to it directly, not shared from the router's USB port. First slice is =services-jellyfin."
+      }
+    ],
     "01a1a57e-d20e-72c1-92b2-599cce9797ea": [
       {
         "at": "2026-12-02T02:59:45Z",
@@ -19,6 +26,11 @@
         "at": "2026-12-02T03:05:41Z",
         "by": "agent:claude",
         "text": "2026-12-02 03:05Z: Darrion said erase (the WD40EZAX held a 140G desktop-backup from March 2025, an old whole-system copy; Darrion chose not to keep it). Created with personal-os-create-storage on ata-WDC_WD40EFPX-68C6CN0_WD-WX22D55EMYVE and ata-WDC_WD40EZAX-00C8UB0_WD-WX52D847K1PS (both in one USB dock); md127 RAID1 [UU], ext4 personal-storage mounted at /srv/storage (3.6T), /srv/storage/media made. Initial resync started at about 32 MB/s, estimated 33 h; usable meanwhile."
+      },
+      {
+        "at": "2026-12-23T23:09:28Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: The gate that work across projects waits on, until now only named in prose (found 2026-11-04 by the facilitator: about ten open actions in rwd, chezmoi, personal-os and clearhead-core say 'once personal-os is flashed' or 'blocked until the N150 runs...'). Done when the N150 boots the services image and runs the services the services charter carries from mini-server: SSH, Tailscale, Syncthing, Radicale, the OpenTelemetry Collector, vdirsyncer and restic, with the RAID1 storage at /srv/storage. +human: disk writes need Darrion's explicit approval, and flashing is physical. Dependents link to this action with waitsOn.  Facilitator check 2026-11-08: the services profile (mkosi.profiles/mini-server-arch) carries only sudo, fish, neovim and starship plus the shared mini-server tree; README says the services image is not installation-ready. None of the carried services is in it yet. The N150 (tailnet mini-travel-server) was last seen 29 days ago. Darrion, 2026-11-30: the N150's Fedora can be wiped (nothing to keep); the USB stick for booting or flashing it is at the desktop. The write itself still needs Darrion's go at the moment. Facilitator, 2026-12-11, checked against current state at Darrion's request: tiny-server is the N150 on personal-os (image 20261206051256, sshd, tailscaled, radicale, jellyfin, /srv/storage on md127). Left: the OTel Collector (=services-telemetry), restic (=services-backups), and the vdirsyncer timer after Darrion's DAVx5 check."
       }
     ],
     "01a1a57e-d217-7c32-ab1b-e0676fc5dd6f": [
@@ -45,6 +57,20 @@
         "at": "2026-12-01T04:47:35Z",
         "by": "agent:claude",
         "text": "04:47Z: landed 52f41e9 (agent-land, gate green), runbook corrected after landing in 3b90a67 (c7dbbf6 had test-locked it). Host VM rehearsal of c7dbbf6 passed every step: configuration gate refuses; Radicale ReadWritePaths=/srv/storage/radicale only, StateDirectory empty, listens on 127.0.0.1 and ::1 only; seed, manual discover, first run under ProtectHome=read-only; push of a new Action to Radicale; a date moved in Radicale pulled into the .actions file; a date moved on both sides logged the warning and the run succeeded; the timer fired on its own at 04:40; with both disks removed, Radicale and the sync refused and nothing was written. Facilitator verdict recorded (agree; missed: stale inventory test, fixed in 219038c). Open for =services-calendar: platform =one-off-dup."
+      }
+    ],
+    "01a1bd0b-ee15-7983-9f06-361f2bf3e700": [
+      {
+        "at": "2026-12-23T23:09:28Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Fourth increment of =services-up; brief before dispatch. Darrion 2026-10-19: the agent telemetry hub runs here; chezmoi's agent-logs charter owns the pipeline, so the collector config comes from there. Orchestrator 2026-11-08: no steward here, and this has no dispatchable brief yet (the description says 'brief before dispatch'); it also builds on =services-access, now running as review-cycle svc-access-11082124. Retagged +facilitator to write the brief; retag +orchestrator when briefed."
+      }
+    ],
+    "01a1bd0b-ee1f-7d30-9896-8cb685b9693d": [
+      {
+        "at": "2026-12-23T23:09:28Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Fifth increment of =services-up; brief before dispatch. Settled: restic to the USB mirror and to B2; credentials and repository-password copies in 1Password, never in the image. Orchestrator 2026-11-08: no steward here, and this has no dispatchable brief yet (the description says 'brief before dispatch'); it also builds on =services-access, now running as review-cycle svc-access-11082124. Retagged +facilitator to write the brief; retag +orchestrator when briefed."
       }
     ],
     "01a22eb4-ef3f-7002-a0ee-018b20fdc870": [
@@ -269,6 +295,13 @@
         "text": "05:38Z: landed as merge 5687d06 (f2a2a4c tests, 81dc309 impl, cc9abba docs fix: runbook 283 to 142 lines with the XML/REST setup moved unchanged into tests/services_syncthing_rehearsal.sh, per-flag help check, 226/NAMESPACE note). Host VM rehearsal passed on 81dc309 (Syncthing 2.1.5: config gate, mirror home owned dab 700, GUI on 127.0.0.1:8384 only, peer file arrived owned by dab, mount stop stopped it, absent storage refused). The docs fix was checked line by line against the rehearsed version, not re-booted. Host unittest 171 OK. Verdict agree. The reviewer's verdict needed rewriting to agent-fix's enum (my review prompt did not name it)."
       }
     ],
+    "01a22fb4-1ab1-7001-bafe-756f1d2acda3": [
+      {
+        "at": "2026-12-23T23:09:29Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: From review 2#2 (declined) and the facilitator's host rehearsal, 2026-12-01: (1) mdadm assembles any array on any attached disk; an AUTO/ARRAY allowlist needs /etc in place before first-boot coldplug. (2) With both disks absent, multi-user.target waits the full 120 s device timeout because mdmonitor is ordered after the mount attempt; SSH and Tailscale are up meanwhile, nothing fails. (3) The runbook checks several units with one systemctl is-active, which passes when any one is active; check each. (4) A degraded check right after SSH answers races mdadm's 30 s last-resort timer; the runbook should wait for it. None blocks the N150."
+      }
+    ],
     "01a23031-f019-7451-a19d-38a6e83df489": [
       {
         "at": "2026-12-01T06:04:31Z",
@@ -316,6 +349,11 @@
         "at": "2026-12-01T19:33:27Z",
         "by": "agent:claude",
         "text": "2026-12-01 19:33Z, facilitator: =stick-install landed (37fdc2b, docs/services-install.md). Step 1 done on the desktop over ssh desktop: signed with the desktop keys from 1d8c673, raw=~/Products/personal-os/mkosi.output/arch/PersonalOS_20261201193225_x86-64.raw (sha256 6fef4fb4...fafa). Steps 2 to 5 are Darrion's: the console passphrase, the sudo write to the stick (/dev/sdb today, 57.8G USB 3.2.1 FD, RM=1), and the N150 console. Storage stays a separate go."
+      },
+      {
+        "at": "2026-12-23T23:09:29Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Darrion, 2026-12-01 06:37Z: the install USB is plugged into the desktop; wipe it and put the image on it. Found by the facilitator: (1) devbox cannot reach the desktop (no SSH key for agent-facilitator on dabdesktop-1), so the write is Darrion's or needs access; (2) the stick is probably the Arch ISO stick from the dev-pod install, whose path is boot ISO, stream the image to the internal disk; (3) the services image has only ever been built with disposable keys and VM SMBIOS credentials. A real install still needs production signing keys (services-access.md says custody is unresolved), the account credential delivered on hardware (dev-pod used ESP loader/credentials), and an install runbook. Brief after Darrion picks the path."
       }
     ],
     "01a23053-4444-7832-b816-448e489e12ec": [
@@ -323,6 +361,13 @@
         "at": "2026-12-01T07:29:35Z",
         "by": "agent:claude",
         "text": "2026-12-01 06:45Z, Darrion: boot tiny-server from the services image on the USB stick, signed with the desktop's key, if we are confident it will work. Facilitator: confidence is in the VM-tested pieces, not first boot on the N150 (firmware Secure Boot, TPM, USB boot, real slow USB disks and how the account arrives without SMBIOS are untested). The stick path is the cheap way to find out: the N150's Fedora disk is untouched, so a failed boot costs a rewrite."
+      }
+    ],
+    "01a23082-4bb5-7661-94dc-a3da12b6c911": [
+      {
+        "at": "2026-12-23T23:09:30Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Darrion, 2026-12-01: think about a build service that isn't just the desktop. Today images are built and signed only on the desktop, where the keys live; devbox may build without keys. Open: where signing happens if building moves (keys on an always-on box such as tiny-server, sealed to its TPM, or build anywhere and sign on the desktop). Discussion first; no brief yet."
       }
     ],
     "01a2330c-7647-7e73-b241-9f0fbf6b6856": [
@@ -354,11 +399,23 @@
         "text": "Correction, 2026-12-02: dab on the desktop no longer exists (homectl list shows no home areas; Darrion: wiped). backup-admin is the only desktop user, so its key is the only choice."
       }
     ],
+    "01a23455-0a93-7d52-8c2e-4ac60512b945": [
+      {
+        "at": "2026-12-23T23:09:29Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: 2026-12-02, first N150 boot: Failed to start Repartition Root Disk, then emergency mode with the root account locked, so the repart log was unreadable. Options to weigh: persist the initrd journal to the ESP on failure, a documented boot-menu command line for a debug shell (the stub honours it with Secure Boot off), or print the failing unit's log on the console. Root stays locked."
+      }
+    ],
     "01a234b4-07e8-7ab3-81a7-ab464995a15a": [
       {
         "at": "2026-12-02T03:03:39Z",
         "by": "agent:claude",
         "text": "2026-12-02: with Darrion's go, slot 1 (password) wiped on tiny-server; root LUKS now tpm2 and recovery. The image fix is still open."
+      },
+      {
+        "at": "2026-12-23T23:09:30Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: 2026-12-02, first N150 boot: the systemd-cryptenroll first-boot prompt made Darrion create a password, which they left empty, though the runbook says Enter skips it. Root LUKS ended with a password slot (slot 1) beside tpm2 and recovery. A zero-length and a newline passphrase were both rejected when tested over SSH, so what it holds is unknown. Fix the prompt (skip, or recovery-key only) and the runbook text; the VM rehearsals masked this unit, so they never saw it."
       }
     ],
     "01a234bd-db80-75e3-bc09-a430474e5ea5": [
@@ -390,6 +447,13 @@
         "text": "07:37Z: scripts/vm-update-test (6bf2123) red/green on the desktop: old 20261202070000 -> new 20261202071807. Unpadded signature: 'Timed out waiting for device /dev/disk/by-designator/root', emergency mode, as on tiny-server. Padded (b6850ed): the new version booted. Updates to tiny-server may resume, each one through vm-update-test first."
       }
     ],
+    "01a2359c-1f41-7ff3-a2ad-260cc8d5454e": [
+      {
+        "at": "2026-12-23T23:09:30Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Decision 68 in platform (Darrion, 2026-12-02): the scenarios live in platform (=calendar-e2e); personal-os runs them against the services image's real units, gates and credentials as a short deployment check, beside the update-then-reboot VM test. Waits on platform =calendar-e2e."
+      }
+    ],
     "01a235bb-70e0-7720-bc05-ea597298a931": [
       {
         "at": "2026-12-03T02:13:21Z",
@@ -407,6 +471,18 @@
         "at": "2026-12-03T07:00:47Z",
         "by": "agent:claude",
         "text": "2026-12-03: systemd-inhibit from a plain ssh session is denied by polkit; inside systemd-run --user it works. mkosi --force build deletes the previous build, so vm-update-test lost its old raw; I rebuilt the old version from its commit in a worktree. Keep the deployed version's raw, or have the test take a path."
+      },
+      {
+        "at": "2026-12-23T23:09:31Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: 2026-12-02 07:49Z: the desktop slept mid-staging and the ssh chain dropped, killing sysupdate on tiny-server at 82% of the usr write. Run the desktop half under systemd-inhibit --what=sleep, and the node's sysupdate as a transient system unit (systemd-run without --pipe, then follow its journal) so a dropped connection doesn't stop it. Same for scripts/devpod-update."
+      }
+    ],
+    "01a23ac4-5d6b-7fc0-8133-17356047b032": [
+      {
+        "at": "2026-12-23T23:09:31Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Left from =services-jellyfin (2026-12-03): GPU, firmware and QuickSync setting are verified on tiny-server 20261203064130; real playback with a forced transcode is not, because the library is empty. Dashboard > Playback > Activity should show the transcode as hardware. The Movies library still lists the Nfo metadata saver; jellyfin cannot write the media folder, so expect permission errors in the log if it tries."
       }
     ],
     "01a2492b-e133-7b52-9d17-bc4a13d215b5": [
@@ -424,6 +500,11 @@
         "at": "2026-12-06T04:57:40Z",
         "by": "agent:claude",
         "text": "2026-12-06 04:58Z: Darrion confirmed the hub stays on tiny-server (no GitHub credential on the server; an occasional GitHub backup push is optional later). Server cycle briefed as =calendar-sync-git."
+      },
+      {
+        "at": "2026-12-23T23:09:31Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Darrion, 2026-12-06: git, not Syncthing, carries the ClearHead workspace between devices (reverses 2026-11-04 'Syncthing is ClearHead's sync', recorded on the cancelled =syncthing-merge). Why: Syncthing never merges, so concurrent edits become conflict copies nobody resolves; git runs the landed semantic-merge driver (clearhead merge-actions) against a real merge base and keeps history. Shape (how-level, facilitator): a bare repo on tiny-server at /srv/storage/clearhead.git over ssh on the tailnet; tiny-server's own working copy /srv/storage/clearhead is what vdirsyncer and clearhead sync use, its cycle being pull, sync, commit, push in one unit (this also removes the uncoordinated Syncthing-versus-timer writes). Every device (desktop, phone in Termux, others as wanted) commits, pulls and pushes on a timer with an existing tool rather than our own script (candidate: simonthum/git-sync; verify the merge driver runs under its rebase). .gitattributes per clearhead-core docs/tutorials/merge-actions-with-git.md; .gitignore carries .stglobalignore's per-device state (.clearhead.lock, config.local.json, /sync). A merge the driver cannot resolve stops that device's sync loudly and never commits conflict markers. Acceptance (from =syncthing-merge): phone, desktop and server with offline edits to different actions merge cleanly; the same action changed on both sides stops as a conflict. Then Syncthing stops syncing this folder."
       }
     ],
     "01a249b7-04cd-7c02-a0b3-648436f9762e": [
@@ -460,6 +541,11 @@
         "at": "2026-12-14T04:43:34Z",
         "by": "agent:claude",
         "text": "2026-12-14: the Quieter's key (mele) is now on dab@tiny-server, so the hub block is gone; untested until the Quieter is online. Devbox reaches tiny-server directly too."
+      },
+      {
+        "at": "2026-12-23T23:09:32Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Checked 2026-12-07 over ssh: no workspace, no clearhead CLI (okf is there). dab@tiny-server accepts only the desktop's key so far: the Quieter's key is not known to be there, and the phone's Termux key was denied (03:43Z). The desktop is offline, so there is no route in tonight. Devbox's own route also went through the desktop. When back: add the Quieter's key (and a second non-desktop way in), install clearhead 0.7.0 from the release with its checksum, clone to the desktop's workspace path, then git config merge.clearhead-actions.driver. ~/Documents/knowledge_base on the Quieter is a stale Nov 24 Syncthing copy (82 files, Syncthing inactive), not git."
       }
     ],
     "01a25905-8fb7-7900-8525-8ea58051e57e": [
@@ -472,6 +558,13 @@
         "at": "2026-12-09T08:13:25Z",
         "by": "agent:claude",
         "text": "2026-12-09 08:13Z: landed as merge d606b82 (run 20261209-075607; pi gpt-6.1-sol, Claude Opus review, one fix round). The review's blocking finding (CRLF in OpenSSH errors) was a false positive in practice: subprocess text mode turns CRLF into LF, and the pre-fix helper already exited 0 with the notice on a real refused connection on devbox; the fix is harmless. Installed on the desktop through chezmoi e8b1279 (helper pinned by checksum, workspace-sync.timer every 5 minutes, notify-failure on failure); first run clean, hub and desktop both at b18ee09. Next: the Quieter (=quieter-workspace), which gets the same units from chezmoi once it is cloned."
+      }
+    ],
+    "01a28489-b4ef-7225-aa0d-ee2dd4f04b93": [
+      {
+        "at": "2026-12-23T23:09:32Z",
+        "by": "agent:facilitator",
+        "text": "Description until 2026-12-23, kept word for word: Darrion, 2026-12-17: doctor runs locally with no network hop, 'instead we might just run doctor on the tiny server with some mechanism to send the results out when necessary' (platform Decision 76). Today a conflict shows only as a journal warning from the calendar cycle. After a cycle, clearhead doctor --json lists them as findings whose code starts with calendar-; other warnings also make doctor exit 1, so filter by code. Send only when the set changes, over the least synchronous channel that will do. Which channel is open, Darrion decides. Needs the ClearHead release after 0.10.2."
       }
     ]
   }
