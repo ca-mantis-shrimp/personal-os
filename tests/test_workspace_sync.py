@@ -217,6 +217,15 @@ class WorkspaceIntegrationTests(unittest.TestCase):
         with patch.dict(os.environ, self.env), patch("builtins.print"):
             return self.sync.main([str(self.work), "--clearhead", "/usr/bin/clearhead", *options])
 
+    def test_git_option_runs_that_git(self):
+        # Termux on the phone has no /usr/bin.
+        marker = self.root / "used"
+        git = self.root / "git"
+        git.write_text(f"#!/bin/sh\ntouch {shlex.quote(str(marker))}\nexec /usr/bin/git \"$@\"\n")
+        git.chmod(0o700)
+        self.assertEqual(self.run_sync("--git", str(git)), 0)
+        self.assertTrue(marker.exists())
+
     def test_uses_clone_config_identity_without_writing_home(self):
         (self.work / "notes").write_text("device edit\n")
         self.assertEqual(self.run_sync(), 0)

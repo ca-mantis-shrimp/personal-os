@@ -46,7 +46,7 @@ class WorkspaceSync:
     def __init__(self, args, clearhead):
         self.args = args
         # Command-scoped settings need no config writes, including under $HOME.
-        self.command = ["/usr/bin/git", "-C", args.workspace, "-c",
+        self.command = [args.git, "-C", args.workspace, "-c",
                         f"merge.clearhead-actions.driver={shlex.quote(clearhead)} merge-actions %O %A %B"]
         for key, value in (("user.name", args.name), ("user.email", args.email)):
             if value is not None:
@@ -142,6 +142,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("workspace")
     parser.add_argument("--clearhead", help="merge driver executable (default: clearhead on PATH)")
+    parser.add_argument("--git", default="/usr/bin/git",
+                        help="Git executable, for a device without /usr/bin (default: %(default)s)")
     parser.add_argument("--name", help="commit author/committer name (default: Git config)")
     parser.add_argument("--email", help="commit author/committer email (default: Git config)")
     parser.add_argument("--message", default=f"chore(workspace): sync {socket.gethostname()}")

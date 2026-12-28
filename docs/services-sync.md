@@ -154,7 +154,8 @@ Run the same Python 3/stdlib helper against a device's workspace:
 On the desktop, chezmoi installs this file unchanged and owns its installed path
 and **user timer**; device units do not live in personal-os. Ensure that timer's
 PATH includes Git's SSH transport and `clearhead` (desktop: `~/.cargo/bin`), or
-pass `--clearhead /absolute/path/to/clearhead`. Each clone must use **origin** for
+pass `--clearhead /absolute/path/to/clearhead`. A device without `/usr/bin/git`
+(Termux on the phone) passes `--git`. Each clone must use **origin** for
 `dab@tiny-server:/srv/storage/clearhead.git`, not just the `hub` seeding remote
 above. Review `git remote -v` before deliberately adding/changing origin; preserve
 any previous remote/history. Keep the tracked attributes/ignore rules above.
