@@ -561,6 +561,11 @@
         "at": "2026-12-23T23:09:32Z",
         "by": "agent:facilitator",
         "text": "Description until 2026-12-23, kept word for word: Checked 2026-12-07 over ssh: no workspace, no clearhead CLI (okf is there). dab@tiny-server accepts only the desktop's key so far: the Quieter's key is not known to be there, and the phone's Termux key was denied (03:43Z). The desktop is offline, so there is no route in tonight. Devbox's own route also went through the desktop. When back: add the Quieter's key (and a second non-desktop way in), install clearhead 0.7.0 from the release with its checksum, clone to the desktop's workspace path, then git config merge.clearhead-actions.driver. ~/Documents/knowledge_base on the Quieter is a stale Nov 24 Syncthing copy (82 files, Syncthing inactive), not git."
+      },
+      {
+        "at": "2027-01-01T04:40:31Z",
+        "by": "agent:facilitator",
+        "text": "2027-01-01 04:40Z: done. The Quieter's workspace is a git clone of the hub at 05bfa1d (its files matched the hub exactly before the switch), clearhead and clearhead-lsp are 0.15.1, and workspace-sync.timer ran by itself at 04:40Z. Syncthing's folder uqayt-nxqga is paused there, not unpaired; knowledge_base still syncs. Backup: ~/.local/share/clearhead-before-git-20270101. Its dotfiles source was pulled to ec668f3 but only the sync files were applied; a full chezmoi apply is still owed."
       }
     ],
     "01a25905-8fb7-7900-8525-8ea58051e57e": [
