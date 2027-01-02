@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/ClearHeadToDo-Devs/clearhead-core",
-  "version": "v0.15.1",
+  "version": "v0.16.0",
   "asset": "clearhead-x86_64-unknown-linux-gnu.tar.xz",
-  "sha256": "2d67b6b1e02accc769ebceb9354485c2119a7d77a6df7a26fc2854f51b2be47d"
+  "sha256": "37072d79745afec611faeaff43662c9dabce6f831b8a3c4c62e63ca464e8c44b"
 }
